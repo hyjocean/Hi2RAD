@@ -1,0 +1,191 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENV.schedule &mdash; Hi2RL v17 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="../../" id="documentation_options" src="../../_static/documentation_options.js?v=e6b710c1"></script>
+      <script src="../../_static/doctools.js?v=888ff710"></script>
+      <script src="../../_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            Hi2RL
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../ENV.html">ENV package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../model.html">model package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../utils.html">utils package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../main.html">main module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../train.html">train module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">Hi2RL</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">ENV.schedule</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for ENV.schedule</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span> <span class="nn">random</span>
+<span class="kn">import</span> <span class="nn">math</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<div class="viewcode-block" id="generate_tasks"><a class="viewcode-back" href="../../ENV.html#ENV.schedule.generate_tasks">[docs]</a><span class="k">def</span> <span class="nf">generate_tasks</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">,</span> <span class="n">dropoff_lots</span><span class="p">,</span> <span class="n">num_tasks</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    从给定的pickup_lots和dropoff_lots中随机生成指定数量的任务</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">tasks</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_tasks</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">pickup_position</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">)</span>
+        <span class="n">dropoff_position</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">)</span>
+        <span class="n">tasks</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+            <span class="s2">&quot;task_id&quot;</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span>
+            <span class="s2">&quot;pickup_position&quot;</span><span class="p">:</span> <span class="n">pickup_position</span><span class="p">,</span>
+            <span class="s2">&quot;dropoff_position&quot;</span><span class="p">:</span> <span class="n">dropoff_position</span>
+        <span class="p">})</span>
+    <span class="k">return</span> <span class="n">tasks</span></div>
+
+<div class="viewcode-block" id="select_optimal_task_vectorized"><a class="viewcode-back" href="../../ENV.html#ENV.schedule.select_optimal_task_vectorized">[docs]</a><span class="k">def</span> <span class="nf">select_optimal_task_vectorized</span><span class="p">(</span><span class="n">tasks</span><span class="p">,</span> <span class="n">agent_current_position</span><span class="p">,</span> <span class="n">agent_current_goal</span><span class="p">):</span>
+    <span class="c1"># 将agent位置和目标转换为numpy数组</span>
+    <span class="n">agent_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">agent_current_position</span><span class="p">)</span>
+    <span class="n">agent_goal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">agent_current_goal</span><span class="p">)</span>
+    
+    <span class="c1"># 计算agent当前位置到当前目标的距离</span>
+    <span class="n">agent_to_goal_distance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">agent_pos</span> <span class="o">-</span> <span class="n">agent_goal</span><span class="p">)</span>
+    
+    <span class="c1"># 提取所有任务的pickup位置并转换为numpy数组</span>
+    <span class="n">pickup_positions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">task</span><span class="p">[</span><span class="s2">&quot;pickup_position&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">tasks</span><span class="p">])</span>
+    
+    <span class="c1"># 向量化计算所有pickup位置到agent目标的距离</span>
+    <span class="n">pickup_to_goal_distances</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">pickup_positions</span> <span class="o">-</span> <span class="n">agent_goal</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    
+    <span class="c1"># 计算总距离和</span>
+    <span class="n">total_distances</span> <span class="o">=</span> <span class="n">pickup_to_goal_distances</span> <span class="o">+</span> <span class="n">agent_to_goal_distance</span>
+    
+    <span class="c1"># 找出最小距离对应的索引</span>
+    <span class="n">min_index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">total_distances</span><span class="p">)</span>
+    
+    <span class="c1"># 获取选中的任务</span>
+    <span class="n">selected_task</span> <span class="o">=</span> <span class="n">tasks</span><span class="p">[</span><span class="n">min_index</span><span class="p">]</span>
+    
+    <span class="c1"># 更新任务列表</span>
+    <span class="n">updated_tasks</span> <span class="o">=</span> <span class="n">tasks</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">updated_tasks</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">min_index</span><span class="p">)</span>
+    
+    <span class="k">return</span> <span class="n">selected_task</span><span class="p">,</span> <span class="n">updated_tasks</span></div>
+
+
+
+<div class="viewcode-block" id="main"><a class="viewcode-back" href="../../ENV.html#ENV.schedule.main">[docs]</a><span class="k">def</span> <span class="nf">main</span><span class="p">():</span>
+    <span class="c1"># 示例输入</span>
+    <span class="n">pickup_lots</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]</span>  
+    <span class="n">dropoff_lots</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">)]</span>  
+    <span class="n">num_tasks</span> <span class="o">=</span> <span class="mi">3</span>  
+    
+    <span class="n">agents</span> <span class="o">=</span> <span class="p">[</span>  
+        <span class="p">{</span><span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;A1&quot;</span><span class="p">,</span> <span class="s2">&quot;current_position&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="s2">&quot;goal_list&quot;</span><span class="p">:</span> <span class="p">[(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]},</span>  
+        <span class="p">{</span><span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;A2&quot;</span><span class="p">,</span> <span class="s2">&quot;current_position&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="s2">&quot;goal_list&quot;</span><span class="p">:</span> <span class="p">[(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)]},</span>  
+        <span class="p">{</span><span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;A3&quot;</span><span class="p">,</span> <span class="s2">&quot;current_position&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="s2">&quot;goal_list&quot;</span><span class="p">:</span> <span class="p">[]},</span>  
+        <span class="p">{</span><span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;A4&quot;</span><span class="p">,</span> <span class="s2">&quot;current_position&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">&quot;goal_list&quot;</span><span class="p">:</span> <span class="p">[(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">)]}</span>  
+    <span class="p">]</span>
+    
+    <span class="c1"># 生成任务</span>
+    <span class="n">tasks</span> <span class="o">=</span> <span class="n">generate_tasks</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">,</span> <span class="n">dropoff_lots</span><span class="p">,</span> <span class="n">num_tasks</span><span class="p">)</span>
+    
+    <span class="c1"># 输出生成的任务</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Generated Tasks:&quot;</span><span class="p">,</span> <span class="n">tasks</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+    
+    <span class="c1"># 分配任务给agents并更新agent的goal_list</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">assignments</span><span class="p">,</span> <span class="n">updated_agents</span> <span class="o">=</span> <span class="n">select_optimal_task_vectorized</span><span class="p">(</span><span class="n">tasks</span><span class="p">,</span> <span class="n">agents</span><span class="p">)</span>
+    
+    <span class="c1"># 输出分配结果</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Task Assignments:&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">agent_id</span> <span class="ow">in</span> <span class="n">assignments</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Updated Agent Goal Lists:&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">updated_agents</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">agent</span><span class="p">[</span><span class="s1">&#39;agent_id&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">agent</span><span class="p">[</span><span class="s1">&#39;goal_list&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 设置随机种子以便结果可复现（实际使用时可以删除此行）</span>
+    <span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, ocean.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

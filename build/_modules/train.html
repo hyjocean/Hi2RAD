@@ -1,0 +1,565 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>train &mdash; Hi2RL v17 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js?v=e6b710c1"></script>
+      <script src="../_static/doctools.js?v=888ff710"></script>
+      <script src="../_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Hi2RL
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../ENV.html">ENV package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../model.html">model package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../utils.html">utils package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../main.html">main module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../train.html">train module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Hi2RL</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">train</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for train</h1><div class="highlight"><pre>
+<span></span><span class="c1"># Import standard Python libraries</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>  <span class="c1"># For numerical computations</span>
+<span class="kn">import</span> <span class="nn">time</span>  <span class="c1"># For time-related operations</span>
+<span class="kn">import</span> <span class="nn">random</span>  <span class="c1"># For random number generation</span>
+<span class="kn">import</span> <span class="nn">wandb</span>  <span class="c1"># For experiment tracking and visualization</span>
+<span class="kn">import</span> <span class="nn">argparse</span>  <span class="c1"># For command-line argument parsing</span>
+<span class="kn">import</span> <span class="nn">torch</span>  <span class="c1"># PyTorch deep learning framework</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="nn">F</span>  <span class="c1"># PyTorch neural network functions</span>
+<span class="kn">import</span> <span class="nn">os</span> 
+<span class="c1"># Import custom modules</span>
+<span class="kn">from</span> <span class="nn">ENV.ware</span> <span class="kn">import</span> <span class="n">Ware</span>  <span class="c1"># Warehouse environment simulator</span>
+<span class="kn">from</span> <span class="nn">model.feature_model</span> <span class="kn">import</span> <span class="n">ActorNet</span>  <span class="c1"># Actor network model</span>
+<span class="kn">from</span> <span class="nn">utils.utils</span> <span class="kn">import</span> <span class="n">load_config</span><span class="p">,</span> <span class="n">seed_set</span><span class="p">,</span> <span class="n">configure_logger</span>  <span class="c1"># Utility functions</span>
+<span class="kn">from</span> <span class="nn">utils.utils</span> <span class="kn">import</span> <span class="n">save_checkpoint</span>  <span class="c1"># Model saving function</span>
+<span class="kn">from</span> <span class="nn">utils.map2nxG</span> <span class="kn">import</span> <span class="n">lmrp_generate_path</span>  <span class="c1"># Path generation tool</span>
+<span class="kn">from</span> <span class="nn">main</span> <span class="kn">import</span> <span class="n">test_a2c</span>  <span class="c1"># Testing function</span>
+
+<span class="c1"># Import third-party components</span>
+<span class="kn">from</span> <span class="nn">timm.optim</span> <span class="kn">import</span> <span class="n">create_optimizer_v2</span><span class="p">,</span> <span class="n">optimizer_kwargs</span>  <span class="c1"># Optimizer creation tools</span>
+<span class="kn">from</span> <span class="nn">timm.scheduler</span> <span class="kn">import</span> <span class="n">create_scheduler</span>  <span class="c1"># Learning rate scheduler</span>
+<span class="kn">from</span> <span class="nn">types</span> <span class="kn">import</span> <span class="n">SimpleNamespace</span>  <span class="c1"># For creating simple namespace objects</span>
+<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>  <span class="c1"># For path operations</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>  <span class="c1"># For creating double-ended queues</span>
+<span class="kn">from</span> <span class="nn">utils.rl_tools</span> <span class="kn">import</span> <span class="n">EpisodeBuffer</span><span class="p">,</span> <span class="n">ExperienceBuffer</span>  <span class="c1"># Reinforcement learning tools</span>
+
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">A2C Algorithm Implementation for Multi-Agent Warehouse Environment</span>
+
+<span class="sd">This file implements a multi-agent path planning system based on the A2C (Advantage Actor-Critic) algorithm.</span>
+<span class="sd">Main functionalities include:</span>
+<span class="sd">1. Model Training (train_a2c): Train agents using A2C algorithm, combining imitation learning and reinforcement learning</span>
+<span class="sd">2. Configuration Management (config_loading): Handle experiment configuration and parameter settings</span>
+<span class="sd">3. Experiment Tracking (wandb_set): Use wandb for experiment logging and visualization</span>
+<span class="sd">4. Main Program (main): Coordinate the entire training process</span>
+
+<span class="sd">Training Features:</span>
+<span class="sd">- Hybrid Learning Strategy: Combines imitation learning and reinforcement learning</span>
+<span class="sd">- Multi-Agent Collaboration: Supports simultaneous training of multiple agents</span>
+<span class="sd">- Experience Replay: Uses experience buffers to improve training efficiency</span>
+<span class="sd">- Adaptive Learning: Dynamically adjusts learning rate and entropy coefficient</span>
+
+<span class="sd">Usage:</span>
+<span class="sd">python train.py [--gpu_id GPU_ID] [--map_size MAP_SIZE] [--PROB PROB] </span>
+<span class="sd">                [--num_agents NUM_AGENTS] [--imi_prob IMI_PROB] [--wandb_log]</span>
+<span class="sd">                [--obs_size OBS_SIZE] [--render_mode RENDER_MODE]</span>
+<span class="sd">                [--config_file CONFIG_FILE] [--ckpt CKPT]</span>
+
+<span class="sd">Key Components:</span>
+<span class="sd">- Environment: Uses Ware class to simulate multi-agent warehouse environment</span>
+<span class="sd">- Model: Implements A2C-based decision network using ActorNet</span>
+<span class="sd">- Optimizer: Uses timm library&#39;s optimizer and learning rate scheduler</span>
+<span class="sd">- Tools: Includes experience replay, logging, parameter configuration, etc.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="train_a2c"><a class="viewcode-back" href="../train.html#train.train_a2c">[docs]</a><span class="k">def</span> <span class="nf">train_a2c</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">actor_net</span><span class="p">,</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">scheduler</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">imi_epoch</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
+    <span class="n">logger</span>                   <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;logger&#39;</span><span class="p">]</span>
+    <span class="n">device</span>                   <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">]</span>
+    <span class="n">DEFALT_PROB_IMITATION</span>    <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;DEFALT_PROB_IMITATION&#39;</span><span class="p">]</span>
+    <span class="n">EXPERIENCE_BUFFER_SIZE</span>   <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;EXPERIENCE_BUFFER_SIZE&#39;</span><span class="p">]</span>
+    <span class="n">EPISODE_REWARD_MEAN_STOP</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;EPISODE_REWARD_MEAN_STOP&#39;</span><span class="p">]</span>
+    <span class="n">EXPERIENCE_BUFFER</span>        <span class="o">=</span> <span class="n">ExperienceBuffer</span><span class="p">(</span><span class="n">EXPERIENCE_BUFFER_SIZE</span><span class="p">)</span>
+    <span class="n">EPISODE_BUFFER_SIZE</span>      <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;EPISODE_BUFFER_SIZE&#39;</span><span class="p">]</span>
+    <span class="n">EPISODE_BUFFER</span>           <span class="o">=</span> <span class="n">EpisodeBuffer</span><span class="p">(</span><span class="n">EPISODE_BUFFER_SIZE</span><span class="p">,</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENV&#39;</span><span class="p">][</span><span class="s1">&#39;num_agents&#39;</span><span class="p">])</span>
+
+    <span class="n">episode_rewards_mean</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+    <span class="n">done_flag</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">model_update_count</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;start_epoch&#39;</span><span class="p">],</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;num_epochs&#39;</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">episode_rewards_mean</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">episode_rewards_mean</span><span class="o">.</span><span class="n">maxlen</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">episode_rewards_mean</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">EPISODE_REWARD_MEAN_STOP</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">obses</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;render_mode&#39;</span><span class="p">:</span> <span class="s1">&#39;human&#39;</span><span class="p">})</span> 
+
+        <span class="k">if</span> <span class="n">epoch</span> <span class="o">&lt;</span> <span class="n">imi_epoch</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">DEFALT_PROB_IMITATION</span><span class="p">:</span>
+           
+            <span class="c1"># imitation with cbs</span>
+            <span class="n">obses</span><span class="p">,</span> <span class="n">optimal_actions</span><span class="p">,</span> <span class="n">seq_lens</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;maps&#39;</span><span class="p">:[],</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">:[]},</span> <span class="p">[],</span> <span class="p">[]</span>
+            <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">optimal_actions</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">5000</span><span class="p">:</span>
+                <span class="n">imi_obses</span><span class="p">,</span> <span class="n">imi_infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;render_mode&#39;</span><span class="p">:</span> <span class="s1">&#39;rgb_array&#39;</span><span class="p">})</span> 
+                <span class="n">agents_list</span>  <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+                <span class="n">agents_num</span>   <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">num_agents</span>
+                <span class="n">agents_pos</span>   <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">position</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">agents_list</span><span class="p">]</span>
+                <span class="n">agents_goal</span>  <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">agents_list</span><span class="p">]</span>
+                <span class="n">agents_name</span>  <span class="o">=</span> <span class="p">[</span><span class="n">agents</span><span class="o">.</span><span class="n">id_label</span> <span class="k">for</span> <span class="n">agents</span> <span class="ow">in</span> <span class="n">agents_list</span><span class="p">]</span>
+                <span class="n">world_state</span>  <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+                <span class="n">padded_paths</span> <span class="o">=</span> <span class="n">lmrp_generate_path</span><span class="p">(</span><span class="n">world_state</span><span class="p">,</span> <span class="n">agents_pos</span><span class="p">,</span> <span class="n">agents_goal</span><span class="p">,</span> <span class="n">agents_name</span><span class="p">,</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">])</span> <span class="c1"># lmrp find path</span>
+                <span class="k">if</span> <span class="n">padded_paths</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">padded_paths</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span> <span class="c1"># 0 means no path, len(padded_paths) == 1 means init_agent_pos on it&#39;s goal.</span>
+                    <span class="k">continue</span>
+                <span class="c1"># 现在padded_paths是一个新的二维列表，所有子列表长度一致</span>
+                <span class="c1"># print(f&#39;padded_paths:{padded_paths}&#39;)</span>
+                <span class="n">seq_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">padded_paths</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+                <span class="n">result</span>  <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">parse_path</span><span class="p">(</span><span class="n">padded_paths</span><span class="p">,</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">])</span>
+            
+                <span class="k">for</span> <span class="n">agents</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">maps</span><span class="p">,</span> <span class="n">goal_vector</span><span class="p">,</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">agents</span><span class="p">:</span>
+                        <span class="n">obses</span><span class="p">[</span><span class="s1">&#39;maps&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">maps</span><span class="p">)</span>
+                        <span class="n">obses</span><span class="p">[</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">goal_vector</span><span class="p">)</span>
+                        <span class="n">optimal_actions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
+                <span class="n">seq_lens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">seq_len</span><span class="p">)</span>
+            <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">optimal_actions</span><span class="p">)</span> <span class="o">==</span> <span class="nb">sum</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">),</span> <span class="sa">f</span><span class="s2">&quot;optimal_actions: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">optimal_actions</span><span class="p">)</span><span class="si">}</span><span class="s2"> != sum(seqs_lens): </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">obses</span><span class="p">[</span><span class="s1">&#39;maps&#39;</span><span class="p">]</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">obses</span><span class="p">[</span><span class="s1">&#39;maps&#39;</span><span class="p">])</span>
+            <span class="n">obses</span><span class="p">[</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">obses</span><span class="p">[</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">])</span>
+            <span class="n">optimal_actions</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">optimal_actions</span><span class="p">,</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">optimal_actions</span><span class="p">)</span> <span class="o">==</span> <span class="nb">sum</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">),</span> <span class="sa">f</span><span class="s2">&quot;optimal_actions: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">optimal_actions</span><span class="p">)</span><span class="si">}</span><span class="s2"> != sum(seq_lens): </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+            <span class="n">init_state</span>    <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">get_initial_state</span><span class="p">()</span>
+            <span class="n">B</span>             <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">)</span>
+            <span class="n">init_state</span>    <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">])</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">init_state</span><span class="p">]</span>
+            <span class="n">obses_for_imi</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;obs&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;maps&#39;</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">obses</span><span class="p">[</span><span class="s1">&#39;maps&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="s1">&#39;goal_vector&#39;</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">obses</span><span class="p">[</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)}}</span>
+            
+            <span class="n">policy</span><span class="p">,</span> <span class="n">state_out</span>      <span class="o">=</span> <span class="n">actor_net</span><span class="p">(</span><span class="n">obses_for_imi</span><span class="p">,</span> <span class="n">init_state</span><span class="p">,</span> <span class="n">seq_lens</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">))</span> <span class="c1"># [B*seq_lens, n_actions]</span>
+            <span class="n">v_l</span> <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">value_function</span><span class="p">()</span>
+            
+            <span class="n">imi_loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">optimal_actions</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">))</span>
+            <span class="n">imi_loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+            
+            <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+            <span class="n">scheduler</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">epoch</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">epoch</span> <span class="o">%</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;print_interval&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Epoch: </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">, imi loss: </span><span class="si">{</span><span class="n">imi_loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="s2">&quot;imi_loss&quot;</span><span class="p">:</span> <span class="n">imi_loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()})</span>
+                
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">init_state</span>     <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">get_initial_state</span><span class="p">()</span>
+            <span class="n">episode_reward</span> <span class="o">=</span> <span class="p">{</span><span class="n">agents_key</span><span class="p">:</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">agents_key</span> <span class="ow">in</span> <span class="n">obses</span><span class="o">.</span><span class="n">keys</span><span class="p">()}</span>
+            <span class="n">state</span>          <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">obses</span><span class="o">.</span><span class="n">keys</span><span class="p">()),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">init_state</span><span class="p">]</span>
+            <span class="k">while</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">finished</span><span class="p">:</span> 
+                
+                <span class="n">maps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">obs</span><span class="p">[</span><span class="s1">&#39;maps&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">agents_key</span><span class="p">,</span> <span class="n">obs</span> <span class="ow">in</span> <span class="n">obses</span><span class="o">.</span><span class="n">items</span><span class="p">()],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                <span class="n">goal_vector</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">obs</span><span class="p">[</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">agents_key</span><span class="p">,</span> <span class="n">obs</span> <span class="ow">in</span> <span class="n">obses</span><span class="o">.</span><span class="n">items</span><span class="p">()],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                
+                <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+                    <span class="n">policy</span><span class="p">,</span> <span class="n">state_o</span> <span class="o">=</span> <span class="n">actor_net</span><span class="p">({</span><span class="s1">&#39;obs&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;maps&#39;</span><span class="p">:</span><span class="n">maps</span><span class="p">,</span> <span class="s1">&#39;goal_vector&#39;</span><span class="p">:</span><span class="n">goal_vector</span><span class="p">}},</span> <span class="n">state</span><span class="p">,</span> <span class="n">seq_lens</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENV&#39;</span><span class="p">][</span><span class="s1">&#39;num_agents&#39;</span><span class="p">])]))</span>
+                    <span class="n">vf</span> <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">value_function</span><span class="p">()</span>
+                
+                <span class="n">train_valid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">())</span> <span class="c1"># [B/A, 5]</span>
+                <span class="n">valid_actions</span> <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">next_available_actions</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">va</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">valid_actions</span><span class="p">):</span>
+                    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">va</span><span class="p">:</span>
+                        <span class="n">train_valid</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span> <span class="o">+=</span><span class="mi">1</span>
+                <span class="n">policy</span> <span class="o">=</span> <span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">train_valid</span><span class="p">))</span>
+                <span class="n">policy</span> <span class="o">/=</span> <span class="n">policy</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+                <span class="n">a</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">distributions</span><span class="o">.</span><span class="n">Categorical</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+                <span class="n">action_dict</span> <span class="o">=</span> <span class="p">{</span><span class="n">agents_key</span><span class="p">:</span> <span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">agents_key</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">obses</span><span class="o">.</span><span class="n">keys</span><span class="p">())}</span>
+
+                <span class="n">step_obs</span><span class="p">,</span> <span class="n">step_r</span><span class="p">,</span> <span class="n">step_d</span><span class="p">,</span> <span class="n">step_trunc</span><span class="p">,</span> <span class="n">step_infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step4train</span><span class="p">(</span><span class="n">action_dict</span><span class="p">)</span>                
+                <span class="n">episode_reward</span> <span class="o">=</span> <span class="p">{</span><span class="n">agents_key</span><span class="p">:</span> <span class="n">episode_reward</span><span class="p">[</span><span class="n">agents_key</span><span class="p">]</span> <span class="o">+</span> <span class="n">step_r</span><span class="p">[</span><span class="n">agents_key</span><span class="p">]</span> <span class="k">for</span> <span class="n">agents_key</span> <span class="ow">in</span> <span class="n">obses</span><span class="o">.</span><span class="n">keys</span><span class="p">()}</span>
+                
+                <span class="k">for</span> <span class="n">agents_key</span> <span class="ow">in</span> <span class="n">action_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+                    <span class="n">EPISODE_BUFFER</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+                        <span class="n">agent_id</span>          <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">agents_key</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span>
+                        <span class="n">observation</span>       <span class="o">=</span> <span class="n">obses</span><span class="p">[</span><span class="n">agents_key</span><span class="p">],</span>
+                        <span class="n">available_actions</span> <span class="o">=</span> <span class="n">valid_actions</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agents_key</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+                        <span class="n">action</span>            <span class="o">=</span> <span class="n">action_dict</span><span class="p">[</span><span class="n">agents_key</span><span class="p">],</span>
+                        <span class="n">reward</span>            <span class="o">=</span> <span class="n">step_r</span><span class="p">[</span><span class="n">agents_key</span><span class="p">],</span>
+                        <span class="n">done</span>              <span class="o">=</span> <span class="n">step_d</span><span class="p">[</span><span class="n">agents_key</span><span class="p">],</span>
+                        <span class="n">vf</span>                <span class="o">=</span> <span class="n">vf</span><span class="p">,</span>
+                    <span class="p">)</span>
+
+                <span class="n">obses</span> <span class="o">=</span> <span class="n">step_obs</span>
+                <span class="n">infos</span> <span class="o">=</span> <span class="n">step_infos</span>
+                <span class="n">state</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">permute</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">state_o</span><span class="p">]</span>
+
+                <span class="k">if</span> <span class="n">step_d</span><span class="p">[</span><span class="s1">&#39;__all__&#39;</span><span class="p">]</span> <span class="ow">and</span> <span class="n">done_flag</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="c1"># 记录成功的例子</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;map_size: </span><span class="si">{</span><span class="n">env</span><span class="o">.</span><span class="n">map_size</span><span class="si">}</span><span class="s2">, map_obstacle: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">state</span><span class="o">==-</span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="n">agents_acts</span> <span class="o">=</span> <span class="n">EPISODE_BUFFER</span><span class="o">.</span><span class="n">get_all_actions</span><span class="p">()</span>
+                    <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">():</span> 
+                        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">agent</span><span class="si">}</span><span class="s2">, action: </span><span class="si">{</span><span class="n">agents_acts</span><span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">id_label</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="c1"># 对完成任务的episode多获得一次obs</span>
+                    <span class="n">done_flag</span>    <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="n">env</span><span class="o">.</span><span class="n">finished</span>  <span class="o">=</span> <span class="kc">False</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">done_flag</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">episode_reward</span>    <span class="o">=</span> <span class="p">{</span><span class="n">agents_key</span><span class="p">:</span> <span class="n">episode_reward</span><span class="p">[</span><span class="n">agents_key</span><span class="p">]</span> <span class="o">-</span> <span class="n">step_r</span><span class="p">[</span><span class="n">agents_key</span><span class="p">]</span> <span class="k">for</span> <span class="n">agents_key</span> <span class="ow">in</span> <span class="n">obses</span><span class="o">.</span><span class="n">keys</span><span class="p">()}</span>
+                    <span class="n">step_d</span><span class="p">[</span><span class="s1">&#39;__all__&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">env</span><span class="o">.</span><span class="n">finished</span>      <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">done_flag</span>         <span class="o">=</span> <span class="mi">0</span>
+                    
+                <span class="c1"># episode ends?</span>
+                <span class="k">if</span> <span class="n">step_trunc</span><span class="p">[</span><span class="s1">&#39;__all__&#39;</span><span class="p">]</span> <span class="ow">or</span> <span class="n">step_d</span><span class="p">[</span><span class="s1">&#39;__all__&#39;</span><span class="p">]:</span>
+                    <span class="c1"># episode 结束时，记录 episode 的奖励</span>
+                    <span class="n">EXPERIENCE_BUFFER</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">EPISODE_BUFFER</span><span class="o">.</span><span class="n">buffer</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">episode_reward</span><span class="o">.</span><span class="n">values</span><span class="p">())</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">episode_reward</span><span class="p">)))</span>
+                    <span class="n">EPISODE_BUFFER</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+
+                    <span class="k">for</span> <span class="n">agent_key</span> <span class="ow">in</span> <span class="n">episode_reward</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">agent_key</span><span class="si">}</span><span class="s1">/episode_reward&#39;</span><span class="p">:</span> <span class="n">episode_reward</span><span class="p">[</span><span class="n">agents_key</span><span class="p">]})</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">agent_key</span><span class="si">}</span><span class="s1">/episode_length&#39;</span><span class="p">:</span> <span class="n">env</span><span class="o">.</span><span class="n">steps</span><span class="p">})</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">agent_key</span><span class="si">}</span><span class="s1">/episode_reward_per_step&#39;</span><span class="p">:</span> <span class="p">(</span><span class="n">episode_reward</span><span class="p">[</span><span class="n">agents_key</span><span class="p">]</span><span class="o">/</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">steps</span><span class="o">+</span><span class="mi">1</span><span class="p">))})</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">agent_key</span><span class="si">}</span><span class="s1">/value&#39;</span><span class="p">:</span> <span class="n">vf</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_key</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">-</span><span class="mi">1</span><span class="p">]})</span>
+
+                    <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s2">&quot;all_agents/episode_reward&quot;</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">episode_reward</span><span class="o">.</span><span class="n">values</span><span class="p">())</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">episode_reward</span><span class="p">)})</span>
+                    <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s2">&quot;all_agents/episode_length&quot;</span><span class="p">:</span> <span class="n">env</span><span class="o">.</span><span class="n">steps</span><span class="p">})</span>
+                    <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s2">&quot;all_agents/episode_reward_per_step&quot;</span><span class="p">:</span> <span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">episode_reward</span><span class="o">.</span><span class="n">values</span><span class="p">())</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">episode_reward</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">steps</span><span class="o">+</span><span class="mi">1</span><span class="p">))})</span>
+                    <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="sa">f</span><span class="s2">&quot;all_agents/value&quot;</span><span class="p">:</span> <span class="n">vf</span><span class="o">.</span><span class="n">mean</span><span class="p">()})</span>
+                    
+                    <span class="n">episode_rewards_mean</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">episode_reward</span><span class="o">.</span><span class="n">values</span><span class="p">())</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">episode_reward</span><span class="p">))</span>
+                    
+                    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">episode_rewards_mean</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">config</span><span class="p">[</span><span class="s2">&quot;max_episode_reward_mean&quot;</span><span class="p">]</span> <span class="ow">and</span> <span class="n">epoch</span> <span class="o">&gt;</span> <span class="mi">1000</span><span class="p">:</span>
+                        <span class="n">config</span><span class="p">[</span><span class="s2">&quot;max_episode_reward_mean&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">episode_rewards_mean</span><span class="p">)</span>
+                        <span class="n">save_checkpoint</span><span class="p">(</span><span class="n">actor_net</span><span class="p">,</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">scheduler</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;best_model&#39;</span><span class="p">])</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">======Save model parameters with current max_episode_reward </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">episode_rewards_mean</span><span class="p">)</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;best_model&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> with logfile </span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">======</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">)</span>
+                    
+                    <span class="k">if</span> <span class="p">(</span><span class="n">epoch</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">%</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;save_ckpt_freq&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">save_checkpoint</span><span class="p">(</span><span class="n">actor_net</span><span class="p">,</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">scheduler</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;ckpt&#39;</span><span class="p">])</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">===Save checkpoint at </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2"> epoch at </span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;ckpt&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">======</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">)</span>
+                    
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Epoch: </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">, episode_reward_mean: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">episode_rewards_mean</span><span class="p">)</span><span class="si">}</span><span class="s2">, episode_length: </span><span class="si">{</span><span class="n">env</span><span class="o">.</span><span class="n">steps</span><span class="si">}</span><span class="s2">, Finish Task? </span><span class="si">{</span><span class="n">step_d</span><span class="p">[</span><span class="s1">&#39;__all__&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    
+                    
+                    <span class="c1"># model update/training</span>
+                    <span class="k">if</span> <span class="p">(</span><span class="n">epoch</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;update_freq&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">model_update_count</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="n">maps</span><span class="p">,</span> <span class="n">goal_vectors</span><span class="p">,</span> <span class="n">acts</span><span class="p">,</span> <span class="n">disc_rews</span><span class="p">,</span> <span class="n">advs</span><span class="p">,</span> <span class="n">seq_lens</span> <span class="o">=</span> <span class="n">EXPERIENCE_BUFFER</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">batch_size</span><span class="o">=</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;batch_size&#39;</span><span class="p">]</span><span class="o">//</span><span class="p">(</span><span class="n">EPISODE_BUFFER_SIZE</span><span class="o">*</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENV&#39;</span><span class="p">][</span><span class="s1">&#39;num_agents&#39;</span><span class="p">]))</span> <span class="c1"># [B, *] sum(seq_lens) == B</span>
+
+                        <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+
+                        <span class="k">assert</span> <span class="n">torch</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">actor_net</span><span class="o">.</span><span class="n">cnn</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">weight</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="o">==</span> <span class="kc">False</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Epoch: </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2"> at rl &quot;</span>
+                        <span class="n">init_state</span>      <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">get_initial_state</span><span class="p">()</span>
+                        <span class="n">B</span>               <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">)</span>
+                        <span class="n">init_state</span>      <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">])</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">init_state</span><span class="p">]</span>
+                        <span class="n">obses_for_train</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;obs&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;maps&#39;</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">maps</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="s1">&#39;goal_vector&#39;</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">goal_vectors</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)}}</span>
+                        
+                        <span class="n">policy</span><span class="p">,</span> <span class="n">state_out</span>      <span class="o">=</span> <span class="n">actor_net</span><span class="p">(</span><span class="n">obses_for_train</span><span class="p">,</span> <span class="n">init_state</span><span class="p">,</span> <span class="n">seq_lens</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">))</span> <span class="c1"># [B, n_actions]</span>
+                        <span class="n">v_l</span> <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">value_function</span><span class="p">()</span>
+
+                        <span class="n">value_loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">mse_loss</span><span class="p">(</span><span class="n">v_l</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_rews</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">v_l</span><span class="o">.</span><span class="n">device</span><span class="p">))</span>
+                        
+                        <span class="n">action_onehot</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span> <span class="c1"># [B, n_actions]</span>
+                        <span class="n">action_onehot</span><span class="o">.</span><span class="n">scatter_</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">acts</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">action_onehot</span><span class="o">.</span><span class="n">device</span><span class="p">),</span> <span class="n">value</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+                        <span class="n">responsible_out</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">policy</span> <span class="o">*</span> <span class="n">action_onehot</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="c1">#[B]</span>
+                        <span class="n">policy_loss</span>     <span class="o">=</span> <span class="o">-</span><span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">responsible_out</span><span class="o">+</span><span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">advs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">responsible_out</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+                        <span class="n">policy_loss</span>     <span class="o">=</span> <span class="n">policy_loss</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+                        
+                        <span class="n">entropy</span> <span class="o">=</span> <span class="o">-</span> <span class="n">policy</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span> <span class="c1"># [B, n_actions]</span>
+                        <span class="n">entropy</span> <span class="o">=</span> <span class="n">entropy</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="c1"># [B]</span>
+                        
+                        <span class="k">if</span> <span class="n">model_update_count</span> <span class="o">%</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENTROPY_DECAY_FREQ&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                            <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENTROPY_COEFF&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENTROPY_MIN&#39;</span><span class="p">],</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENTROPY_COEFF&#39;</span><span class="p">]</span> <span class="o">*</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENTROPY_COEFF_DECAY&#39;</span><span class="p">])</span>
+                        <span class="n">loss</span> <span class="o">=</span> <span class="n">policy_loss</span> <span class="o">+</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">value_loss</span> <span class="o">-</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENTROPY_COEFF&#39;</span><span class="p">]</span><span class="o">*</span><span class="n">entropy</span>
+                        <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+                        <span class="c1"># dot = make_dot(loss, params=dict(actor_net.named_parameters()))</span>
+                        <span class="c1"># dot.render(&quot;simple_model_graph&quot;, format=&quot;png&quot;)</span>
+                        <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">clip_grad_norm_</span><span class="p">(</span><span class="n">actor_net</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">max_norm</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+                        <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+                        <span class="n">scheduler</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">epoch</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+                        <span class="k">assert</span> <span class="n">torch</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">actor_net</span><span class="o">.</span><span class="n">cnn</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">grad</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="o">==</span> <span class="kc">False</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Epoch: </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">, grad seems to be nan at rl,  &quot;</span>
+                        <span class="k">assert</span> <span class="n">torch</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">actor_net</span><span class="o">.</span><span class="n">cnn</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">weight</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="o">==</span> <span class="kc">False</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Epoch: </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">, weight seems to be nan at rl &quot;</span>
+
+                        <span class="n">EXPERIENCE_BUFFER</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">===Epoch: </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">, loss: </span><span class="si">{</span><span class="n">loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">}</span><span class="s2">, policy_loss: </span><span class="si">{</span><span class="n">policy_loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">}</span><span class="s2">, value_loss: </span><span class="si">{</span><span class="n">value_loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">}</span><span class="s2">, entropy: </span><span class="si">{</span><span class="n">entropy</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">}</span><span class="s2">===</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="s1">&#39;loss&#39;</span><span class="p">:</span> <span class="n">loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="s1">&#39;epoch&#39;</span><span class="p">:</span> <span class="n">epoch</span><span class="p">})</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="s1">&#39;policy_loss&#39;</span><span class="p">:</span> <span class="n">policy_loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="s1">&#39;epoch&#39;</span><span class="p">:</span> <span class="n">epoch</span><span class="p">})</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="s1">&#39;value_loss&#39;</span><span class="p">:</span> <span class="n">value_loss</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="s1">&#39;epoch&#39;</span><span class="p">:</span> <span class="n">epoch</span><span class="p">})</span>
+                        <span class="n">wandb</span><span class="o">.</span><span class="n">log</span><span class="p">({</span><span class="s1">&#39;entropy&#39;</span><span class="p">:</span> <span class="n">entropy</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="s1">&#39;epoch&#39;</span><span class="p">:</span> <span class="n">epoch</span><span class="p">})</span>
+
+                    <span class="k">break</span>
+    
+    <span class="n">save_checkpoint</span><span class="p">(</span><span class="n">actor_net</span><span class="p">,</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">scheduler</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;best_model&#39;</span><span class="p">])</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;The model reached the target metric </span><span class="si">{</span><span class="n">EPISODE_REWARD_MEAN_STOP</span><span class="si">}</span><span class="s2"> with </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">episode_rewards_mean</span><span class="p">)</span><span class="si">}</span><span class="s2"> after </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2"> epochs.&quot;</span><span class="p">)</span></div>
+
+    <span class="c1"># test</span>
+    <span class="c1"># suc = 0</span>
+    <span class="c1"># for _ in range(100):</span>
+    <span class="c1">#     test_a2c(env, actor_net, config)</span>
+    <span class="c1"># logger.info(f&quot;Success rate: {suc/100}&quot;)</span>
+
+
+<div class="viewcode-block" id="wandb_set"><a class="viewcode-back" href="../train.html#train.wandb_set">[docs]</a><span class="k">def</span> <span class="nf">wandb_set</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">run_id</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="n">notes</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;map_size: </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="si">}</span><span class="s2">x</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="si">}</span><span class="s2">, map_density: </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">PROB</span><span class="si">}</span><span class="s2">, imi_prob: </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">imi_prob</span><span class="si">}</span><span class="s2">, seed: </span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="n">mode</span> <span class="o">=</span> <span class="s1">&#39;disabled&#39;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">wandb_log</span> <span class="k">else</span> <span class="s1">&#39;online&#39;</span>
+    <span class="k">if</span> <span class="n">run_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">wandb</span><span class="o">.</span><span class="n">login</span><span class="p">()</span>
+        <span class="n">wandb</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">run_id</span><span class="p">,</span> 
+                   <span class="n">resume</span>  <span class="o">=</span> <span class="s2">&quot;allow&quot;</span><span class="p">,</span>
+                   <span class="n">mode</span>    <span class="o">=</span> <span class="s1">&#39;online&#39;</span><span class="p">,</span>
+                   <span class="n">project</span> <span class="o">=</span> <span class="s2">&quot;v9_single&quot;</span><span class="p">,</span>
+                   <span class="n">notes</span>   <span class="o">=</span> <span class="n">notes</span><span class="p">,</span>
+                   <span class="n">config</span>  <span class="o">=</span> <span class="n">config</span><span class="p">,</span>
+                   <span class="p">)</span>
+        <span class="k">return</span> <span class="n">wandb</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">id</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">wandb</span><span class="o">.</span><span class="n">login</span><span class="p">()</span>
+        <span class="n">wandb</span><span class="o">.</span><span class="n">init</span><span class="p">(</span>
+            <span class="c1"># set the wandb project where this run will be logged</span>
+            <span class="n">project</span> <span class="o">=</span> <span class="s2">&quot;v9_single&quot;</span><span class="p">,</span>
+            <span class="n">notes</span>   <span class="o">=</span> <span class="n">notes</span><span class="p">,</span>
+            <span class="c1"># track hyperparameters and run metadata</span>
+            <span class="n">config</span> <span class="o">=</span> <span class="n">config</span><span class="p">,</span>
+            <span class="n">mode</span>   <span class="o">=</span> <span class="n">mode</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">wandb</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">id</span></div>
+
+
+<div class="viewcode-block" id="config_loading"><a class="viewcode-back" href="../train.html#train.config_loading">[docs]</a><span class="k">def</span> <span class="nf">config_loading</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">config_file</span><span class="p">):</span>
+    <span class="c1"># config</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">load_config</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">config_file</span><span class="p">)</span>
+    <span class="c1"># device</span>
+    <span class="n">device</span>           <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;cuda:</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">gpu_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">&quot;cpu&quot;</span><span class="p">)</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">device</span>
+    <span class="c1"># seed</span>
+    <span class="n">seed</span>           <span class="o">=</span> <span class="n">seed_set</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">])</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">seed</span>
+    <span class="c1"># logname</span>
+    <span class="n">current_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">_%H-%M-%S&quot;</span><span class="p">,</span> <span class="n">time</span><span class="o">.</span><span class="n">localtime</span><span class="p">())</span>
+    <span class="n">file_path</span>    <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span>
+    <span class="c1"># log set</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">][</span><span class="s1">&#39;path_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;path_</span><span class="si">{</span><span class="n">current_time</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2">/logs/log_</span><span class="si">{</span><span class="n">current_time</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">seed</span><span class="si">}</span><span class="s2">.log&quot;</span><span class="p">)</span>
+    <span class="n">logger</span>                    <span class="o">=</span> <span class="n">configure_logger</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">])</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;logger&#39;</span><span class="p">]</span>   <span class="o">=</span> <span class="n">logger</span>
+
+    <span class="c1"># config update</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">&#39;DEFALT_PROB_IMITATION&#39;</span><span class="p">:</span> <span class="n">args</span><span class="o">.</span><span class="n">imi_prob</span><span class="p">})</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;num_agents&quot;</span><span class="p">]</span>          <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">num_agents</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s1">&#39;obs_size&#39;</span><span class="p">]</span>            <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">obs_size</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;render_mode&quot;</span><span class="p">]</span>         <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">render_mode</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;max_steps&quot;</span><span class="p">]</span>           <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s2">&quot;EPISODE_BUFFER_SIZE&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;OPTIONS&quot;</span><span class="p">][</span><span class="s2">&quot;map_size&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="p">)</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">map_size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENV&#39;</span><span class="p">][</span><span class="s2">&quot;OPTIONS&quot;</span><span class="p">][</span><span class="s1">&#39;map_size&#39;</span><span class="p">]</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;OPTIONS&quot;</span><span class="p">][</span><span class="s2">&quot;PROB&quot;</span><span class="p">]</span>     <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;(0, </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">PROB</span><span class="si">}</span><span class="s1">)&#39;</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s1">&#39;training&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span> 
+
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;params/</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="si">}</span><span class="s2">_obstacle_</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">PROB</span><span class="si">}</span><span class="s2">_imiprob_</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">imi_prob</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;best_model&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s1">&#39;best_model_episode_mean_reward.pth&#39;</span><span class="p">)</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;ckpt&#39;</span><span class="p">]</span>       <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s1">&#39;save_ckpt.pth&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># log info</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;MODEL SEED: </span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;DEVICE: </span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;CONFIG: </span><span class="si">{</span><span class="n">config</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">config</span></div>
+
+
+<div class="viewcode-block" id="parse_args"><a class="viewcode-back" href="../train.html#train.parse_args">[docs]</a><span class="k">def</span> <span class="nf">parse_args</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;创建并配置命令行参数解析器。</span>
+<span class="sd">    </span>
+<span class="sd">    Returns:</span>
+<span class="sd">        argparse.ArgumentParser: 配置好的参数解析器，包含以下参数：</span>
+<span class="sd">            - gpu_id: GPU设备ID</span>
+<span class="sd">            - map_size: 地图大小</span>
+<span class="sd">            - PROB: 障碍物密度</span>
+<span class="sd">            - num_agents: 智能体数量</span>
+<span class="sd">            - imi_prob: 模仿学习概率</span>
+<span class="sd">            - wandb_log: 是否使用wandb记录日志</span>
+<span class="sd">            - obs_size: 观察范围大小</span>
+<span class="sd">            - render_mode: 渲染模式</span>
+<span class="sd">            - config_file: 配置文件路径</span>
+<span class="sd">            - ckpt: 检查点路径</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s1">&#39;Train A2C on MAPF&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># GPU相关参数</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--gpu_id&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;gpu id&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># 环境相关参数</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--map_size&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;map size&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--PROB&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;obstacke density of map&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--num_agents&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;number of agents&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--obs_size&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;the range of observation&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># 训练相关参数</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--imi_prob&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;imitation probability&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># 日志相关参数</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--wandb_log&#39;</span><span class="p">,</span> 
+                       <span class="n">action</span><span class="o">=</span><span class="s1">&#39;store_true&#39;</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;log to wandb&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># 渲染相关参数</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--render_mode&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="s1">&#39;human&#39;</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;rgb_array or human&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># 文件路径相关参数</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--config_file&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="s1">&#39;config.yml&#39;</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;config file&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--ckpt&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+                    <span class="c1">#    description=&quot;params/-1_obstacle_0.3_imiprob_0.2_9846/best_model_episode_mean_reward.pth&quot;,</span>
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;None for training from scratch, checkpoint path&#39;</span><span class="p">)</span>
+    
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+    <span class="n">parent_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
+    <span class="n">args</span><span class="o">.</span><span class="n">config_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parent_path</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">config_file</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">args</span></div>
+
+
+<div class="viewcode-block" id="main"><a class="viewcode-back" href="../train.html#train.main">[docs]</a><span class="k">def</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">ckpt</span><span class="p">:</span>
+        <span class="n">checkpoint</span>              <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">ckpt</span><span class="p">)</span>
+        <span class="n">config</span>                  <span class="o">=</span> <span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;config&#39;</span><span class="p">]</span>
+        <span class="n">logger</span>                  <span class="o">=</span> <span class="n">configure_logger</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">])</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;logger&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">logger</span>
+
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;start_epoch&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;epoch&#39;</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">wandb_run_id</span>          <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;wandb_run_id&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+        <span class="n">env</span>                   <span class="o">=</span> <span class="n">Ware</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+        <span class="n">actor_net</span>             <span class="o">=</span> <span class="n">ActorNet</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">agent_observation_space</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">num_actions</span><span class="p">,</span> <span class="p">{},</span> <span class="s1">&#39;a3cnet&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">])</span>
+        <span class="n">optimizer</span>             <span class="o">=</span> <span class="n">create_optimizer_v2</span><span class="p">(</span><span class="n">actor_net</span><span class="p">,</span> <span class="o">**</span><span class="n">optimizer_kwargs</span><span class="p">(</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="o">**</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;optimal&#39;</span><span class="p">])))</span>
+        <span class="n">scheduler</span><span class="p">,</span> <span class="n">num_epochs</span> <span class="o">=</span> <span class="n">create_scheduler</span><span class="p">(</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="o">**</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;optimal&#39;</span><span class="p">]),</span> <span class="n">optimizer</span><span class="p">)</span>
+        <span class="n">actor_net</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;model_state_dict&#39;</span><span class="p">])</span>  <span class="c1"># 加载模型参数</span>
+        <span class="n">optimizer</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;optimizer_state_dict&#39;</span><span class="p">])</span>  <span class="c1"># 加载优化器状态</span>
+        <span class="n">scheduler</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;scheduler_state_dict&#39;</span><span class="p">])</span>  <span class="c1"># 加载调度器状态</span>
+
+        <span class="n">random</span><span class="o">.</span><span class="n">setstate</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复Python随机数生成器状态</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">set_state</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;np_random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复NumPy随机数生成器状态</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">set_rng_state</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;torch_random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复PyTorch CPU随机数生成器状态</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">set_rng_state_all</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;torch_cuda_random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复PyTorch GPU随机数生成器状态</span>
+
+        <span class="n">wandb_set</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">wandb_run_id</span><span class="p">)</span>
+        
+        <span class="n">train_a2c</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">actor_net</span><span class="p">,</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">scheduler</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">imi_epoch</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">wandb</span><span class="o">.</span><span class="n">finish</span><span class="p">()</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">config</span>                 <span class="o">=</span> <span class="n">config_loading</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">config_file</span><span class="p">)</span>
+        <span class="n">wandb_run_id</span>           <span class="o">=</span> <span class="n">wandb_set</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;wandb_run_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">wandb_run_id</span>
+        <span class="n">env</span>                    <span class="o">=</span> <span class="n">Ware</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+
+        <span class="n">actor_net</span>       <span class="o">=</span> <span class="n">ActorNet</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">agent_observation_space</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">num_actions</span><span class="p">,</span> <span class="p">{},</span> <span class="s1">&#39;a3cnet&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">])</span>
+        <span class="n">actor_optimizer</span> <span class="o">=</span> <span class="n">create_optimizer_v2</span><span class="p">(</span><span class="n">actor_net</span><span class="p">,</span> <span class="o">**</span><span class="n">optimizer_kwargs</span><span class="p">(</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="o">**</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;optimal&#39;</span><span class="p">])))</span>
+        <span class="n">actor_scheduler</span><span class="p">,</span> <span class="n">num_epochs</span>  <span class="o">=</span> <span class="n">create_scheduler</span><span class="p">(</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="o">**</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;optimal&#39;</span><span class="p">]),</span> <span class="n">actor_optimizer</span><span class="p">)</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;start_epoch&#39;</span><span class="p">]</span>  <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;num_epochs&#39;</span><span class="p">]</span>   <span class="o">=</span> <span class="n">num_epochs</span>
+        <span class="n">train_a2c</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">actor_net</span><span class="p">,</span> <span class="n">actor_optimizer</span><span class="p">,</span> <span class="n">actor_scheduler</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+        <span class="n">wandb</span><span class="o">.</span><span class="n">finish</span><span class="p">()</span></div>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parse_args</span><span class="p">()</span>
+    <span class="n">main</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, ocean.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

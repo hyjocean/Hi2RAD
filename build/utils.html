@@ -1,0 +1,483 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>utils package &mdash; Hi2RL v17 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=e6b710c1"></script>
+      <script src="_static/doctools.js?v=888ff710"></script>
+      <script src="_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="main module" href="main.html" />
+    <link rel="prev" title="model package" href="model.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Hi2RL
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="ENV.html">ENV package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">model package</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">utils package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#submodules">Submodules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#module-utils.lMRP">utils.lMRP module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#utils.lMRP.get_res"><code class="docutils literal notranslate"><span class="pre">get_res()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.lMRP.imrp_pathfinding"><code class="docutils literal notranslate"><span class="pre">imrp_pathfinding()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.lMRP.lmrp_find_path"><code class="docutils literal notranslate"><span class="pre">lmrp_find_path()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.lMRP.write_file"><code class="docutils literal notranslate"><span class="pre">write_file()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#module-utils.map2nxG">utils.map2nxG module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#utils.map2nxG.create_graph_from_map"><code class="docutils literal notranslate"><span class="pre">create_graph_from_map()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.map2nxG.create_graph_from_map2"><code class="docutils literal notranslate"><span class="pre">create_graph_from_map2()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.map2nxG.lmrp_generate_path"><code class="docutils literal notranslate"><span class="pre">lmrp_generate_path()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.map2nxG.nx_generate_path"><code class="docutils literal notranslate"><span class="pre">nx_generate_path()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#module-utils.rl_tools">utils.rl_tools module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#utils.rl_tools.EpisodeBuffer"><code class="docutils literal notranslate"><span class="pre">EpisodeBuffer</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.EpisodeBuffer.add"><code class="docutils literal notranslate"><span class="pre">EpisodeBuffer.add()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.EpisodeBuffer.clear"><code class="docutils literal notranslate"><span class="pre">EpisodeBuffer.clear()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.EpisodeBuffer.get_all_actions"><code class="docutils literal notranslate"><span class="pre">EpisodeBuffer.get_all_actions()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.EpisodeBuffer.is_full"><code class="docutils literal notranslate"><span class="pre">EpisodeBuffer.is_full()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.EpisodeBuffer.sample"><code class="docutils literal notranslate"><span class="pre">EpisodeBuffer.sample()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.rl_tools.ExperienceBuffer"><code class="docutils literal notranslate"><span class="pre">ExperienceBuffer</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.ExperienceBuffer.add"><code class="docutils literal notranslate"><span class="pre">ExperienceBuffer.add()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.ExperienceBuffer.clear"><code class="docutils literal notranslate"><span class="pre">ExperienceBuffer.clear()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#utils.rl_tools.ExperienceBuffer.sample"><code class="docutils literal notranslate"><span class="pre">ExperienceBuffer.sample()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.rl_tools.discount"><code class="docutils literal notranslate"><span class="pre">discount()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.rl_tools.good_discount"><code class="docutils literal notranslate"><span class="pre">good_discount()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.rl_tools.softmax"><code class="docutils literal notranslate"><span class="pre">softmax()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#module-utils.utils">utils.utils module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#utils.utils.configure_logger"><code class="docutils literal notranslate"><span class="pre">configure_logger()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.utils.load_config"><code class="docutils literal notranslate"><span class="pre">load_config()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.utils.save_checkpoint"><code class="docutils literal notranslate"><span class="pre">save_checkpoint()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#utils.utils.seed_set"><code class="docutils literal notranslate"><span class="pre">seed_set()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#module-utils">Module contents</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="main.html">main module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="train.html">train module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Hi2RL</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">utils package</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/utils.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="utils-package">
+<h1>utils package<a class="headerlink" href="#utils-package" title="Permalink to this heading"></a></h1>
+<section id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Permalink to this heading"></a></h2>
+</section>
+<section id="module-utils.lMRP">
+<span id="utils-lmrp-module"></span><h2>utils.lMRP module<a class="headerlink" href="#module-utils.lMRP" title="Permalink to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.lMRP.get_res">
+<span class="sig-prename descclassname"><span class="pre">utils.lMRP.</span></span><span class="sig-name descname"><span class="pre">get_res</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">res_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/utils/lMRP.html#get_res"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.lMRP.get_res" title="Permalink to this definition"></a></dt>
+<dd><p>读取CBS算法的路径规划结果。</p>
+<p>从YAML文件中读取路径规划的结果，包含每个智能体的路径和统计信息。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>res_file</strong> (<em>Path</em>) – 结果文件路径</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>包含路径规划结果的字典，包括：</dt><dd><ul class="simple">
+<li><p>statistics: 统计信息</p></li>
+<li><p>schedule: 每个智能体的路径计划</p></li>
+</ul>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.lMRP.imrp_pathfinding">
+<span class="sig-prename descclassname"><span class="pre">utils.lMRP.</span></span><span class="sig-name descname"><span class="pre">imrp_pathfinding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path_dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Path</span></span></span><a class="reference internal" href="_modules/utils/lMRP.html#imrp_pathfinding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.lMRP.imrp_pathfinding" title="Permalink to this definition"></a></dt>
+<dd><p>使用CBS（Conflict-Based Search）算法进行多智能体路径规划。</p>
+<p>调用外部CBS可执行文件进行路径规划，处理输入YAML文件并生成输出结果。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path_dict</strong> (<em>dict</em>) – 路径配置字典，包含：
+- ref_path_file: 参考路径文件目录
+- path_id: 路径ID
+- cbs_file: CBS可执行文件路径</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>输出结果文件的路径</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Path</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.lMRP.lmrp_find_path">
+<span class="sig-prename descclassname"><span class="pre">utils.lMRP.</span></span><span class="sig-name descname"><span class="pre">lmrp_find_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">world_state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_pos</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_goal</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path_dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span></span></span><a class="reference internal" href="_modules/utils/lMRP.html#lmrp_find_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.lMRP.lmrp_find_path" title="Permalink to this definition"></a></dt>
+<dd><p>执行完整的多智能体路径规划流程。</p>
+<p>整合了写入配置、执行规划和结果处理的完整流程。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>world_state</strong> (<em>np.ndarray</em>) – 世界状态矩阵</p></li>
+<li><p><strong>agents_pos</strong> (<em>list</em>) – 智能体初始位置列表</p></li>
+<li><p><strong>agents_goal</strong> (<em>list</em>) – 智能体目标位置列表</p></li>
+<li><p><strong>agents_name</strong> (<em>list</em>) – 智能体名称列表</p></li>
+<li><p><strong>path_dict</strong> (<em>dict</em>) – 路径配置字典</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>时间步列表，每个时间步包含所有智能体在该时刻的位置</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.lMRP.write_file">
+<span class="sig-prename descclassname"><span class="pre">utils.lMRP.</span></span><span class="sig-name descname"><span class="pre">write_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">world_state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_pos</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_goal</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path_dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/lMRP.html#write_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.lMRP.write_file" title="Permalink to this definition"></a></dt>
+<dd><p>将多智能体路径规划问题写入YAML配置文件。</p>
+<p>将世界状态、智能体位置、目标位置等信息写入YAML文件，用于后续的路径规划。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>world_state</strong> (<em>np.ndarray</em>) – 世界状态矩阵，-1表示障碍物</p></li>
+<li><p><strong>agents_pos</strong> (<em>list</em>) – 智能体初始位置列表</p></li>
+<li><p><strong>agents_goal</strong> (<em>list</em>) – 智能体目标位置列表</p></li>
+<li><p><strong>agents_name</strong> (<em>list</em>) – 智能体名称列表</p></li>
+<li><p><strong>path_dict</strong> (<em>dict</em>) – 路径配置字典，包含：
+- ref_path_file: 参考路径文件目录
+- path_id: 路径ID</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-utils.map2nxG">
+<span id="utils-map2nxg-module"></span><h2>utils.map2nxG module<a class="headerlink" href="#module-utils.map2nxG" title="Permalink to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.map2nxG.create_graph_from_map">
+<span class="sig-prename descclassname"><span class="pre">utils.map2nxG.</span></span><span class="sig-name descname"><span class="pre">create_graph_from_map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">map_grid</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/map2nxG.html#create_graph_from_map"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.map2nxG.create_graph_from_map" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.map2nxG.create_graph_from_map2">
+<span class="sig-prename descclassname"><span class="pre">utils.map2nxG.</span></span><span class="sig-name descname"><span class="pre">create_graph_from_map2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">world_state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/map2nxG.html#create_graph_from_map2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.map2nxG.create_graph_from_map2" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.map2nxG.lmrp_generate_path">
+<span class="sig-prename descclassname"><span class="pre">utils.map2nxG.</span></span><span class="sig-name descname"><span class="pre">lmrp_generate_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">world_state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_pos</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_goal</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path_dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/map2nxG.html#lmrp_generate_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.map2nxG.lmrp_generate_path" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.map2nxG.nx_generate_path">
+<span class="sig-prename descclassname"><span class="pre">utils.map2nxG.</span></span><span class="sig-name descname"><span class="pre">nx_generate_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">world_state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_pos</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agents_goal</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/map2nxG.html#nx_generate_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.map2nxG.nx_generate_path" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+</section>
+<section id="module-utils.rl_tools">
+<span id="utils-rl-tools-module"></span><h2>utils.rl_tools module<a class="headerlink" href="#module-utils.rl_tools" title="Permalink to this heading"></a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="utils.rl_tools.EpisodeBuffer">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">utils.rl_tools.</span></span><span class="sig-name descname"><span class="pre">EpisodeBuffer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_agents</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#EpisodeBuffer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.EpisodeBuffer" title="Permalink to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.EpisodeBuffer.add">
+<span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">agent_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">observation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">available_actions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">action</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reward</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">done</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#EpisodeBuffer.add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.EpisodeBuffer.add" title="Permalink to this definition"></a></dt>
+<dd><p>向 buffer 中添加一条经验数据。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>agent_id</strong> – 智能体的 ID。</p></li>
+<li><p><strong>observation</strong> – 观测。</p></li>
+<li><p><strong>action</strong> – 动作。</p></li>
+<li><p><strong>reward</strong> – 奖励。</p></li>
+<li><p><strong>next_observation</strong> – 下一时刻的观测。</p></li>
+<li><p><strong>done</strong> – 是否终止。</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.EpisodeBuffer.clear">
+<span class="sig-name descname"><span class="pre">clear</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#EpisodeBuffer.clear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.EpisodeBuffer.clear" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.EpisodeBuffer.get_all_actions">
+<span class="sig-name descname"><span class="pre">get_all_actions</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#EpisodeBuffer.get_all_actions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.EpisodeBuffer.get_all_actions" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.EpisodeBuffer.is_full">
+<span class="sig-name descname"><span class="pre">is_full</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#EpisodeBuffer.is_full"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.EpisodeBuffer.is_full" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.EpisodeBuffer.sample">
+<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">sample</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">buffer</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#EpisodeBuffer.sample"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.EpisodeBuffer.sample" title="Permalink to this definition"></a></dt>
+<dd><p>从 buffer 中随机采样一批经验数据。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>batch_size</strong> – 采样的批次大小。</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>采样的经验数据。</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="utils.rl_tools.ExperienceBuffer">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">utils.rl_tools.</span></span><span class="sig-name descname"><span class="pre">ExperienceBuffer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#ExperienceBuffer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.ExperienceBuffer" title="Permalink to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.ExperienceBuffer.add">
+<span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">episode_buffer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">episode_reward</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#ExperienceBuffer.add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.ExperienceBuffer.add" title="Permalink to this definition"></a></dt>
+<dd><p>向 buffer 中添加一条经验数据。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>agent_id</strong> – 智能体的 ID。</p></li>
+<li><p><strong>observation</strong> – 观测。</p></li>
+<li><p><strong>action</strong> – 动作。</p></li>
+<li><p><strong>reward</strong> – 奖励。</p></li>
+<li><p><strong>next_observation</strong> – 下一时刻的观测。</p></li>
+<li><p><strong>done</strong> – 是否终止。</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.ExperienceBuffer.clear">
+<span class="sig-name descname"><span class="pre">clear</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#ExperienceBuffer.clear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.ExperienceBuffer.clear" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="utils.rl_tools.ExperienceBuffer.sample">
+<span class="sig-name descname"><span class="pre">sample</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">batch_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#ExperienceBuffer.sample"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.ExperienceBuffer.sample" title="Permalink to this definition"></a></dt>
+<dd><p>从 buffer 中随机采样一批经验数据。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>batch_size</strong> – 采样的批次大小。</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>采样的经验数据。</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.rl_tools.discount">
+<span class="sig-prename descclassname"><span class="pre">utils.rl_tools.</span></span><span class="sig-name descname"><span class="pre">discount</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#discount"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.discount" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.rl_tools.good_discount">
+<span class="sig-prename descclassname"><span class="pre">utils.rl_tools.</span></span><span class="sig-name descname"><span class="pre">good_discount</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#good_discount"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.good_discount" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.rl_tools.softmax">
+<span class="sig-prename descclassname"><span class="pre">utils.rl_tools.</span></span><span class="sig-name descname"><span class="pre">softmax</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">temperature</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/rl_tools.html#softmax"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.rl_tools.softmax" title="Permalink to this definition"></a></dt>
+<dd><p>Compute softmax values for each sets of scores in x.</p>
+</dd></dl>
+
+</section>
+<section id="module-utils.utils">
+<span id="utils-utils-module"></span><h2>utils.utils module<a class="headerlink" href="#module-utils.utils" title="Permalink to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.utils.configure_logger">
+<span class="sig-prename descclassname"><span class="pre">utils.utils.</span></span><span class="sig-name descname"><span class="pre">configure_logger</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">log_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_level</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Logger</span></span></span><a class="reference internal" href="_modules/utils/utils.html#configure_logger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.utils.configure_logger" title="Permalink to this definition"></a></dt>
+<dd><p>配置日志记录器。</p>
+<p>设置一个同时输出到文件和控制台的日志记录器，
+可以分别控制文件和控制台的日志级别。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>log_file</strong> (<em>str</em>) – 日志文件路径</p></li>
+<li><p><strong>log_level</strong> (<em>int</em><em>, </em><em>optional</em>) – 日志级别. Defaults to logging.INFO.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>配置好的日志记录器</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>logging.Logger</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.utils.load_config">
+<span class="sig-prename descclassname"><span class="pre">utils.utils.</span></span><span class="sig-name descname"><span class="pre">load_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/utils/utils.html#load_config"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.utils.load_config" title="Permalink to this definition"></a></dt>
+<dd><p>从YAML文件加载配置。</p>
+<p>读取并解析YAML格式的配置文件。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config_path</strong> (<em>str</em>) – 配置文件的路径</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>包含配置信息的字典</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.utils.save_checkpoint">
+<span class="sig-prename descclassname"><span class="pre">utils.utils.</span></span><span class="sig-name descname"><span class="pre">save_checkpoint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Module</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimizer</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Optimizer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scheduler</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epoch</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PATH</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/utils/utils.html#save_checkpoint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.utils.save_checkpoint" title="Permalink to this definition"></a></dt>
+<dd><p>保存模型检查点。</p>
+<p>保存模型的完整状态，包括：
+- 模型参数
+- 优化器状态
+- 学习率调度器状态
+- 随机数生成器状态
+- 训练配置
+- 当前轮次</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>nn.Module</em>) – 要保存的模型</p></li>
+<li><p><strong>optimizer</strong> (<em>optim.Optimizer</em>) – 优化器</p></li>
+<li><p><strong>scheduler</strong> – 学习率调度器</p></li>
+<li><p><strong>epoch</strong> (<em>int</em>) – 当前训练轮次</p></li>
+<li><p><strong>config</strong> (<em>dict</em>) – 训练配置</p></li>
+<li><p><strong>PATH</strong> (<em>str</em>) – 保存检查点的路径</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="utils.utils.seed_set">
+<span class="sig-prename descclassname"><span class="pre">utils.utils.</span></span><span class="sig-name descname"><span class="pre">seed_set</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">SEED</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="reference internal" href="_modules/utils/utils.html#seed_set"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#utils.utils.seed_set" title="Permalink to this definition"></a></dt>
+<dd><p>设置全局随机种子以确保实验的可重复性。</p>
+<p>为Python内置random、NumPy、PyTorch等模块设置相同的随机种子，
+并配置CUDA相关的确定性设置。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>SEED</strong> (<em>int</em><em>, </em><em>optional</em>) – 随机种子值. Defaults to None.
+如果为None，则随机生成一个种子值。</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>使用的随机种子值</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-utils">
+<span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-utils" title="Permalink to this heading"></a></h2>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="model.html" class="btn btn-neutral float-left" title="model package" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="main.html" class="btn btn-neutral float-right" title="main module" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, ocean.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

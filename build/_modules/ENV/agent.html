@@ -1,0 +1,280 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENV.agent &mdash; Hi2RL v17 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="../../" id="documentation_options" src="../../_static/documentation_options.js?v=e6b710c1"></script>
+      <script src="../../_static/doctools.js?v=888ff710"></script>
+      <script src="../../_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            Hi2RL
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../ENV.html">ENV package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../model.html">model package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../utils.html">utils package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../main.html">main module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../train.html">train module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">Hi2RL</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">ENV.agent</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for ENV.agent</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">import</span> <span class="nn">torch</span> 
+<span class="kn">import</span> <span class="nn">gymnasium</span> <span class="k">as</span> <span class="nn">gym</span>
+<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>
+
+
+<span class="sd">&quot;&quot;&quot;The Agent class implements an intelligent agent that moves in a grid world.</span>
+
+<span class="sd">This class provides basic properties and behaviors of the agent, including position control,</span>
+<span class="sd">velocity management, observation acquisition, and other functionalities.</span>
+
+<span class="sd">Attributes:</span>
+<span class="sd">    world: The world environment where the agent exists</span>
+<span class="sd">    id_label (int): Unique identifier for the agent</span>
+<span class="sd">    name (str): Name of the agent</span>
+<span class="sd">    start_pos (Tuple[int, int]): Starting position coordinates</span>
+<span class="sd">    goal (Tuple[int, int]): Goal position coordinates</span>
+<span class="sd">    position (Tuple[float, float]): Current position coordinates</span>
+<span class="sd">    grid_pos (Tuple[int, int]): Current grid position</span>
+<span class="sd">    config (dict): Configuration parameter dictionary</span>
+<span class="sd">    action_history (deque): Action history record, stores up to 2 actions</span>
+<span class="sd">    pos_history (deque): Position history record, stores up to 3 positions</span>
+<span class="sd">    speed_history (List[float]): Speed history record</span>
+<span class="sd">    spend_time (float): Time spent so far</span>
+<span class="sd">    heading (int): Heading angle, same as action</span>
+<span class="sd">    speed (float): Current speed</span>
+<span class="sd">    max_speed (float): Maximum speed limit</span>
+<span class="sd">    speed_mode (List): List of speed modes</span>
+<span class="sd">    next_available_actions (List[int]): List of available actions for the next step</span>
+<span class="sd">    num_occupy (float): Obstacle density within the field of view</span>
+<span class="sd">    num_tasks (int): Number of tasks the current agent needs to complete</span>
+<span class="sd">    last_obs: Last observation result</span>
+<span class="sd">    path_length (float): Length of the path traveled so far</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="Agent"><a class="viewcode-back" href="../../ENV.html#ENV.agent.Agent">[docs]</a><span class="k">class</span> <span class="nc">Agent</span><span class="p">():</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> 
+                 <span class="n">world</span><span class="p">,</span>
+                 <span class="n">id_label</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                 <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                 <span class="n">start_pos</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">last_pos</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">goal</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">position</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">heading</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="n">speed</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>  <span class="c1"># 0.1 grid / 0.1s, assume 1step = 1s , 0.1s = 0.1step</span>
+                 <span class="n">max_speed</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>  <span class="c1"># 0.5 grid / 0.1s, --&gt; 5 grid / 1s</span>
+                 <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize an Agent instance.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            world: The world environment where the agent exists</span>
+<span class="sd">            id_label (int): Unique identifier for the agent</span>
+<span class="sd">            name (str): Name of the agent</span>
+<span class="sd">            start_pos (Tuple[int, int], optional): Starting position. Defaults to False.</span>
+<span class="sd">            last_pos (Tuple[int, int], optional): Previous position. Defaults to False.</span>
+<span class="sd">            goal (Tuple[int, int], optional): Goal position. Defaults to False.</span>
+<span class="sd">            position (Tuple[float, float], optional): Current position. Defaults to False.</span>
+<span class="sd">            heading (float, optional): Initial heading angle. Defaults to 0.</span>
+<span class="sd">            speed (float, optional): Initial speed. Defaults to 0.</span>
+<span class="sd">            max_speed (float, optional): Maximum speed. Defaults to 0.5.</span>
+<span class="sd">            config (dict, optional): Configuration parameters. Defaults to None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        
+        <span class="bp">self</span><span class="o">.</span><span class="n">world</span> <span class="o">=</span> <span class="n">world</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">id_label</span> <span class="o">=</span> <span class="n">id_label</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">start_pos</span> <span class="o">=</span> <span class="n">start_pos</span>
+        
+        <span class="bp">self</span><span class="o">.</span><span class="n">goal</span> <span class="o">=</span> <span class="n">goal</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grid_pos</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">action_history</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">action_history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pos_history</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">speed_history</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">spend_time</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">heading</span> <span class="o">=</span> <span class="n">heading</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">=</span> <span class="n">speed</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_speed</span> <span class="o">=</span> <span class="n">max_speed</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">speed_mode</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">next_available_actions</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_occupy</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_tasks</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">last_obs</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">path_length</span> <span class="o">=</span> <span class="mi">0</span>
+        
+    <span class="c1"># def get_grid_position(self) -&gt; Tuple[int, int]:</span>
+    <span class="c1">#     &quot;&quot;&quot;Get the current grid position of the agent.</span>
+
+    <span class="c1">#     Returns:</span>
+    <span class="c1">#         Tuple[int, int]: Returns grid coordinates (x, y)</span>
+    <span class="c1">#     &quot;&quot;&quot;</span>
+    <span class="c1">#     grid_x = int(self.position[0])  # Floor division</span>
+    <span class="c1">#     grid_y = int(self.position[1])  # Floor division</span>
+    <span class="c1">#     return (grid_x, grid_y)</span>
+
+    <span class="c1"># def move(self) -&gt; None:</span>
+    <span class="c1">#     &quot;&quot;&quot;Update the agent&#39;s position based on current speed and direction.</span>
+
+    <span class="c1">#     Note:</span>
+    <span class="c1">#         - Uses direction_map to map actions to direction vectors</span>
+    <span class="c1">#         - Position updates allow going out of bounds, boundary checks are done in other methods</span>
+    <span class="c1">#     &quot;&quot;&quot;</span>
+    <span class="c1">#     # Direction mapping</span>
+    <span class="c1">#     direction_map = {</span>
+    <span class="c1">#         0: (0, 0),   # Stay</span>
+    <span class="c1">#         1: (1, 0),   # Right</span>
+    <span class="c1">#         2: (0, 1),   # Down</span>
+    <span class="c1">#         3: (-1, 0),  # Left</span>
+    <span class="c1">#         4: (0, -1)   # Up</span>
+    <span class="c1">#     }</span>
+
+    <span class="c1">#     # Get current direction</span>
+    <span class="c1">#     dx, dy = direction_map[self.last_action]</span>
+
+    <span class="c1">#     # Calculate new position</span>
+    <span class="c1">#     new_x = self.position[0] + dx * self.speed</span>
+    <span class="c1">#     new_y = self.position[1] + dy * self.speed</span>
+
+    <span class="c1">#     # Update position</span>
+    <span class="c1">#     self.position = (new_x, new_y)  # Allows going out of bounds</span>
+
+
+    <span class="c1"># def stop(self) -&gt; None:</span>
+    <span class="c1">#     &quot;&quot;&quot;Stop the agent and ensure its position is within valid boundaries.</span>
+
+    <span class="c1">#     Note:</span>
+    <span class="c1">#         - Will round the position to the nearest grid cell center</span>
+    <span class="c1">#         - If position is out of bounds, will constrain it within boundaries</span>
+    <span class="c1">#     &quot;&quot;&quot;</span>
+    <span class="c1">#     # Ensure stopping at grid center</span>
+    <span class="c1">#     rounded_position = (round(self.position[0]), round(self.position[1]))</span>
+
+    <span class="c1">#     # Check boundaries</span>
+    <span class="c1">#     if 0 &lt;= rounded_position[0] &lt; self.world.state.shape[0] and 0 &lt;= rounded_position[1] &lt; self.world.state.shape[1]:</span>
+    <span class="c1">#         self.position = rounded_position  # Update position to grid center</span>
+    <span class="c1">#     else:</span>
+    <span class="c1">#         # If out of bounds, set position to nearest boundary</span>
+    <span class="c1">#         self.position = (</span>
+    <span class="c1">#             max(0, min(rounded_position[0], self.world.state.shape[0] - 1)),</span>
+    <span class="c1">#             max(0, min(rounded_position[1], self.world.state.shape[1] - 1))</span>
+    <span class="c1">#         )</span>
+
+    <span class="k">def</span> <span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">&quot;</span><span class="si">{}</span><span class="s2"> </span><span class="si">{}</span><span class="s2">#</span><span class="si">{}</span><span class="s2">: id_</span><span class="si">{}</span><span class="s2">, stpos_</span><span class="si">{}</span><span class="s2">, gl_</span><span class="si">{}</span><span class="s2">, curpos_</span><span class="si">{}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="nb">id</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">%</span> <span class="mi">1000</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">id_label</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_pos</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">goal</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">position</span>
+        <span class="p">)</span>
+    
+    <span class="k">def</span> <span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="fm">__str__</span><span class="p">()</span></div>
+
+    <span class="c1"># def get_observe(self) -&gt; Tuple[dict, np.ndarray]:</span>
+    <span class="c1">#     &quot;&quot;&quot;Get the agent&#39;s observation information.</span>
+
+    <span class="c1">#     Returns:</span>
+    <span class="c1">#         Tuple[dict, np.ndarray]: Returns a tuple containing:</span>
+    <span class="c1">#             - maps (dict): Dictionary containing various map information</span>
+    <span class="c1">#                 - pos_map: Position map</span>
+    <span class="c1">#                 - goal_map: Goal map</span>
+    <span class="c1">#                 - goals_map: Other agents&#39; goals map</span>
+    <span class="c1">#                 - obs_map: Obstacle map</span>
+    <span class="c1">#             - goal_vector (np.ndarray): Goal vector</span>
+    <span class="c1">#     &quot;&quot;&quot;</span>
+    <span class="c1">#     x,y = self.position</span>
+    <span class="c1">#     pos_map = np.zeros_like((self.obs_shape, self.obs_shape))</span>
+    <span class="c1">#     goal_map = np.zeros_like((self.obs_shape, self.obs_shape))</span>
+    <span class="c1">#     goals_map = np.zeros_like((self.obs_shape, self.obs_shape))</span>
+    <span class="c1">#     obstacle_map = np.zeros_like((self.obs_shape, self.obs_shape))</span>
+        
+    <span class="c1">#     obs_shape = self.obs_shape</span>
+    <span class="c1">#     top_left = (x-obs_shape//2, y-obs_shape//2)</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, ocean.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,678 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENV.world &mdash; Hi2RL v17 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="../../" id="documentation_options" src="../../_static/documentation_options.js?v=e6b710c1"></script>
+      <script src="../../_static/doctools.js?v=888ff710"></script>
+      <script src="../../_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            Hi2RL
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../ENV.html">ENV package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../model.html">model package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../utils.html">utils package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../main.html">main module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../train.html">train module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">Hi2RL</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">ENV.world</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for ENV.world</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span> <span class="nn">sys</span>
+<span class="kn">import</span> <span class="nn">random</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Optional</span>
+<span class="kn">from</span> <span class="nn">ENV.agent</span> <span class="kn">import</span> <span class="n">Agent</span>
+<span class="kn">from</span> <span class="nn">ENV.schedule</span> <span class="kn">import</span> <span class="n">select_optimal_task_vectorized</span><span class="p">,</span> <span class="n">generate_tasks</span>
+<div class="viewcode-block" id="setWorld4train"><a class="viewcode-back" href="../../ENV.html#ENV.world.setWorld4train">[docs]</a><span class="k">def</span> <span class="nf">setWorld4train</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">world0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">goals0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span><span class="n">blank_world</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="c1">#blank_world is a flag indicating that the world given has no agent or goal positions </span>
+    <span class="n">PROB</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PROB&#39;</span><span class="p">]</span>
+    <span class="n">SIZE</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SIZE&#39;</span><span class="p">]</span>
+    <span class="n">DIAGONAL_MOVEMENT</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;DIAGONAL_MOVEMENT&#39;</span><span class="p">]</span>
+    <span class="n">num_agents</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;num_agents&#39;</span><span class="p">]</span>
+    <span class="k">def</span> <span class="nf">getConnectedRegion</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="n">regions_dict</span><span class="p">,</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">):</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">setrecursionlimit</span><span class="p">(</span><span class="mi">1000000</span><span class="p">)</span>
+<span class="w">        </span><span class="sd">&#39;&#39;&#39;returns a list of tuples of connected squares to the given tile</span>
+<span class="sd">        this is memoized with a dict&#39;&#39;&#39;</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">)</span> <span class="ow">in</span> <span class="n">regions_dict</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">regions_dict</span><span class="p">[(</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">)]</span>
+        <span class="n">visited</span><span class="o">=</span><span class="nb">set</span><span class="p">()</span>
+        <span class="n">sx</span><span class="p">,</span><span class="n">sy</span><span class="o">=</span><span class="n">world</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="n">world</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">work_list</span><span class="o">=</span><span class="p">[(</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">)]</span>
+        <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">work_list</span><span class="p">)</span><span class="o">&gt;</span><span class="mi">0</span><span class="p">:</span>
+            <span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">)</span><span class="o">=</span><span class="n">work_list</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+            <span class="k">if</span><span class="p">(</span><span class="n">i</span><span class="o">&lt;</span><span class="mi">0</span> <span class="ow">or</span> <span class="n">i</span><span class="o">&gt;=</span><span class="n">sx</span> <span class="ow">or</span> <span class="n">j</span><span class="o">&lt;</span><span class="mi">0</span> <span class="ow">or</span> <span class="n">j</span><span class="o">&gt;=</span><span class="n">sy</span><span class="p">):</span><span class="c1">#out of bounds, return</span>
+                <span class="k">continue</span>
+            <span class="k">if</span><span class="p">(</span><span class="n">world</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]</span><span class="o">==-</span><span class="mi">1</span><span class="p">):</span>
+                <span class="k">continue</span><span class="c1">#crashes</span>
+            <span class="k">if</span> <span class="n">world</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]</span><span class="o">&gt;</span><span class="mi">0</span><span class="p">:</span>
+                <span class="n">regions_dict</span><span class="p">[(</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">)]</span><span class="o">=</span><span class="n">visited</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">)</span> <span class="ow">in</span> <span class="n">visited</span><span class="p">:</span><span class="k">continue</span>
+            <span class="n">visited</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">))</span>
+            <span class="n">work_list</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span><span class="n">j</span><span class="p">))</span>
+            <span class="n">work_list</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="o">+</span><span class="mi">1</span><span class="p">))</span>
+            <span class="n">work_list</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">i</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">j</span><span class="p">))</span>
+            <span class="n">work_list</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+        <span class="n">regions_dict</span><span class="p">[(</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">)]</span><span class="o">=</span><span class="n">visited</span>
+        <span class="k">return</span> <span class="n">visited</span>
+    <span class="c1">#defines the State object, which includes initializing goals and agents</span>
+    <span class="c1">#sets the world to world0 and goals, or if they are None randomizes world</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">world0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">goals0</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">blank_world</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">&quot;you gave a world with no goals!&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">blank_world</span><span class="p">:</span>
+            <span class="c1">#RANDOMIZE THE POSITIONS OF AGENTS</span>
+            <span class="n">agent_counter</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="n">agent_locations</span><span class="o">=</span><span class="p">[]</span>
+            <span class="k">while</span> <span class="n">agent_counter</span><span class="o">&lt;=</span><span class="n">num_agents</span><span class="p">:</span>
+                <span class="n">x</span><span class="p">,</span><span class="n">y</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="n">world0</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="n">world0</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+                <span class="k">if</span><span class="p">(</span><span class="n">world0</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+                    <span class="n">world0</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span><span class="o">=</span><span class="n">agent_counter</span>
+                    <span class="n">agent_locations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">))</span>
+                    <span class="n">agent_counter</span> <span class="o">+=</span> <span class="mi">1</span>   
+            <span class="c1">#RANDOMIZE THE GOALS OF AGENTS</span>
+            <span class="n">goals0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">world0</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+            <span class="n">goal_counter</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="n">agent_regions</span><span class="o">=</span><span class="nb">dict</span><span class="p">()</span>  
+            <span class="k">while</span> <span class="n">goal_counter</span><span class="o">&lt;=</span><span class="n">num_agents</span><span class="p">:</span>
+                <span class="n">agent_pos</span><span class="o">=</span><span class="n">agent_locations</span><span class="p">[</span><span class="n">goal_counter</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+                <span class="n">valid_tiles</span><span class="o">=</span><span class="n">getConnectedRegion</span><span class="p">(</span><span class="n">world0</span><span class="p">,</span><span class="n">agent_regions</span><span class="p">,</span><span class="n">agent_pos</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="n">agent_pos</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="c1">#crashes</span>
+                <span class="n">x</span><span class="p">,</span><span class="n">y</span>  <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">valid_tiles</span><span class="p">))</span>
+                <span class="k">if</span><span class="p">(</span><span class="n">goals0</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span><span class="o">==</span><span class="mi">0</span> <span class="ow">and</span> <span class="n">world0</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span><span class="o">!=-</span><span class="mi">1</span><span class="p">):</span>
+                    <span class="n">goals0</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span>    <span class="o">=</span> <span class="n">goal_counter</span>
+                    <span class="n">goal_counter</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">initial_world</span> <span class="o">=</span> <span class="n">world0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">initial_goals</span> <span class="o">=</span> <span class="n">goals0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">world</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="n">initial_world</span><span class="p">,</span><span class="n">initial_goals</span><span class="p">,</span><span class="n">DIAGONAL_MOVEMENT</span><span class="p">,</span><span class="n">num_agents</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">initial_world</span> <span class="o">=</span> <span class="n">world0</span>
+        <span class="n">initial_goals</span> <span class="o">=</span> <span class="n">goals0</span>
+        <span class="n">world</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="n">world0</span><span class="p">,</span><span class="n">goals0</span><span class="p">,</span><span class="n">DIAGONAL_MOVEMENT</span><span class="p">,</span><span class="n">num_agents</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">world</span>
+    <span class="c1">#otherwise we have to randomize the world</span>
+    <span class="c1">#RANDOMIZE THE STATIC OBSTACLES</span>
+    <span class="n">prob</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">triangular</span><span class="p">(</span><span class="n">PROB</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="mf">.33</span><span class="o">*</span><span class="n">PROB</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="mf">.66</span><span class="o">*</span><span class="n">PROB</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="n">PROB</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">size</span><span class="o">=</span><span class="n">SIZE</span>
+    <span class="n">world</span>     <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">size</span><span class="p">),</span><span class="nb">int</span><span class="p">(</span><span class="n">size</span><span class="p">))</span><span class="o">&lt;</span><span class="n">prob</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="c1">#RANDOMIZE THE POSITIONS OF AGENTS</span>
+    <span class="n">agent_counter</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">agent_locations</span><span class="o">=</span><span class="p">[]</span>
+    <span class="k">while</span> <span class="n">agent_counter</span><span class="o">&lt;=</span><span class="n">num_agents</span><span class="p">:</span>
+        <span class="n">x</span><span class="p">,</span><span class="n">y</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="n">world</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="n">world</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">if</span><span class="p">(</span><span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span><span class="o">=</span><span class="n">agent_counter</span>
+            <span class="n">agent_locations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">))</span>
+            <span class="n">agent_counter</span> <span class="o">+=</span> <span class="mi">1</span>        
+    
+    <span class="c1">#RANDOMIZE THE GOALS OF AGENTS</span>
+    <span class="n">goals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">world</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span><span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
+    <span class="n">goal_counter</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">agent_regions</span><span class="o">=</span><span class="nb">dict</span><span class="p">()</span>     
+    <span class="k">while</span> <span class="n">goal_counter</span><span class="o">&lt;=</span><span class="n">num_agents</span><span class="p">:</span>
+        <span class="n">agent_pos</span><span class="o">=</span><span class="n">agent_locations</span><span class="p">[</span><span class="n">goal_counter</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">valid_tiles</span><span class="o">=</span><span class="n">getConnectedRegion</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="n">agent_regions</span><span class="p">,</span><span class="n">agent_pos</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="n">agent_pos</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">x</span><span class="p">,</span><span class="n">y</span>  <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">valid_tiles</span><span class="p">))</span>
+        <span class="k">if</span><span class="p">(</span><span class="n">goals</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span><span class="o">==</span><span class="mi">0</span> <span class="ow">and</span> <span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span><span class="o">!=-</span><span class="mi">1</span><span class="p">):</span>
+            <span class="n">goals</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span>    <span class="o">=</span> <span class="p">[</span><span class="n">goal_counter</span><span class="p">]</span>
+            <span class="n">goal_counter</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="n">initial_world</span> <span class="o">=</span> <span class="n">world</span>
+    <span class="n">initial_goals</span> <span class="o">=</span> <span class="n">goals</span>
+    <span class="n">world</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">goals</span><span class="p">,</span> <span class="n">DIAGONAL_MOVEMENT</span><span class="p">,</span><span class="n">num_agents</span><span class="o">=</span><span class="n">num_agents</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">world</span></div>
+
+<span class="c1"># ========    for warehouse   ================================</span>
+<div class="viewcode-block" id="setWorld"><a class="viewcode-back" href="../../ENV.html#ENV.world.setWorld">[docs]</a><span class="k">def</span> <span class="nf">setWorld</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">world0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">goals0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blank_world</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create and initialize the warehouse environment.</span>
+
+<span class="sd">    Creates a new warehouse environment based on configuration parameters or initializes it from an existing world state.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        config (dict): Environment configuration dictionary containing:</span>
+<span class="sd">            - PROB: Obstacle generation probability</span>
+<span class="sd">            - SIZE: Map size</span>
+<span class="sd">            - map_shape: Map dimensions (m, n)</span>
+<span class="sd">            - DIAGONAL_MOVEMENT: Whether diagonal movement is allowed</span>
+<span class="sd">            - num_agents: Number of agents</span>
+<span class="sd">            - pickup_lots: List of pickup point locations</span>
+<span class="sd">            - dropoff_lots: List of dropoff point locations</span>
+<span class="sd">            - parking_lots: List of parking spot locations</span>
+<span class="sd">        world0 (np.ndarray, optional): Predefined world state matrix. Defaults to None.</span>
+<span class="sd">        goals0 (np.ndarray, optional): Predefined goal state matrix. Defaults to None.</span>
+<span class="sd">        blank_world (bool, optional): Whether to create an empty world. Defaults to False.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        State: Initialized warehouse environment state object</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">PROB</span>              <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PROB&#39;</span><span class="p">]</span>
+    <span class="n">SIZE</span>              <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SIZE&#39;</span><span class="p">]</span>
+    <span class="n">map_shape</span>         <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;map_shape&#39;</span><span class="p">]</span>
+    <span class="n">DIAGONAL_MOVEMENT</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;DIAGONAL_MOVEMENT&#39;</span><span class="p">]</span>
+    <span class="n">num_agents</span>        <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;num_agents&#39;</span><span class="p">]</span>    
+    <span class="k">if</span> <span class="n">world0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">world</span> <span class="o">=</span> <span class="n">world0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">goals</span> <span class="o">=</span> <span class="n">goals0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">State</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">goals</span><span class="p">,</span> <span class="n">DIAGONAL_MOVEMENT</span><span class="p">,</span><span class="n">num_agents</span><span class="o">=</span><span class="n">num_agents</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+    
+    <span class="n">pickup_lots</span>       <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;pickup_lots&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">dropoff_lots</span>      <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;dropoff_lots&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">parking_lots</span>      <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;parking_lots&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    
+    <span class="n">m</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">map_shape</span>
+    <span class="n">prob</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">world</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">m</span><span class="p">),</span><span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">))</span><span class="o">&lt;</span><span class="n">prob</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">agent_counter</span> <span class="o">=</span> <span class="n">num_agents</span>
+    <span class="n">agent_locations</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;agents_locs&#39;</span><span class="p">,</span> <span class="p">[])</span>
+    
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">parking_lots</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">num_agents</span><span class="p">,</span> <span class="s2">&quot;停车位数量不足以容纳所有agent&quot;</span>
+    
+    <span class="k">if</span> <span class="n">agent_locations</span> <span class="o">==</span> <span class="p">[]:</span>
+        <span class="k">while</span> <span class="n">agent_counter</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">parking_spot_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">parking_lots</span><span class="p">))</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">parking_lots</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">parking_spot_idx</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="o">=</span> <span class="n">agent_counter</span>
+                <span class="n">agent_locations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">))</span>
+                <span class="n">agent_counter</span> <span class="o">-=</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">while</span> <span class="n">agent_counter</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="nb">eval</span><span class="p">(</span><span class="n">agent_locations</span><span class="p">[</span><span class="n">agent_counter</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="o">=</span> <span class="n">agent_counter</span>
+                <span class="n">agent_counter</span> <span class="o">-=</span> <span class="mi">1</span>
+    
+    <span class="n">goals_world</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">world</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
+    <span class="n">goals_counter</span> <span class="o">=</span> <span class="n">num_agents</span>
+    <span class="k">if</span> <span class="n">num_agents</span> <span class="o">&gt;=</span> <span class="mi">500</span><span class="p">:</span>
+        <span class="n">defalut_prob</span> <span class="o">=</span> <span class="mf">0.5</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">defalut_prob</span> <span class="o">=</span> <span class="mf">1.</span>
+
+    <span class="k">while</span> <span class="n">goals_counter</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">defalut_prob</span><span class="p">:</span>
+            <span class="n">goal_spot_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">))</span> 
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">pickup_lots</span><span class="p">[</span><span class="n">goal_spot_idx</span><span class="p">]</span> 
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">goal_spot_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">))</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">dropoff_lots</span><span class="p">[</span><span class="n">goal_spot_idx</span><span class="p">]</span>
+
+        <span class="k">if</span> <span class="n">world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">]</span><span class="o">!=-</span><span class="mi">1</span> <span class="p">:</span>
+            <span class="k">if</span> <span class="n">goals_world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">goals_world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">goals_counter</span><span class="p">]</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">goals_world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">],</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="n">goals_world</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">goals_counter</span><span class="p">)</span>
+
+            <span class="n">goals_counter</span> <span class="o">-=</span> <span class="mi">1</span>
+
+    <span class="n">initial_world</span> <span class="o">=</span> <span class="n">world</span>
+    <span class="n">initial_goals</span> <span class="o">=</span> <span class="n">goals_world</span>
+    <span class="n">world</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="n">initial_world</span><span class="p">,</span> <span class="n">initial_goals</span><span class="p">,</span> <span class="n">DIAGONAL_MOVEMENT</span><span class="p">,</span><span class="n">num_agents</span><span class="o">=</span><span class="n">num_agents</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">world</span></div>
+
+
+<div class="viewcode-block" id="State"><a class="viewcode-back" href="../../ENV.html#ENV.world.State">[docs]</a><span class="k">class</span> <span class="nc">State</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Warehouse environment state class.</span>
+
+<span class="sd">    Implemented using two 2D numpy arrays:</span>
+<span class="sd">    1. state array:</span>
+<span class="sd">        - Static obstacles: -1</span>
+<span class="sd">        - Empty positions: 0</span>
+<span class="sd">        - Agents: Positive integers (agent_id)</span>
+<span class="sd">    2. goals array:</span>
+<span class="sd">        - Agent goals: Positive integers (agent_id)</span>
+
+<span class="sd">    Attributes:</span>
+<span class="sd">        ACTION_COST (float): Cost of movement actions</span>
+<span class="sd">        IDLE_COST (float): Cost of staying still</span>
+<span class="sd">        GOAL_REWARD (float): Reward for reaching goal</span>
+<span class="sd">        COLLISION_REWARD (float): Penalty for collisions</span>
+<span class="sd">        FINISH_REWARD (float): Reward for completing task</span>
+<span class="sd">        BLOCKING_COST (float): Penalty for blocking other agents</span>
+<span class="sd">        opposite_actions (dict): Mapping of opposite actions</span>
+<span class="sd">        JOINT (bool): Whether to jointly estimate rewards for nearby agents</span>
+<span class="sd">        dirDict (dict): Mapping from actions to direction vectors</span>
+<span class="sd">        actionDict (dict): Mapping from direction vectors to actions</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">ACTION_COST</span><span class="p">,</span> <span class="n">IDLE_COST</span><span class="p">,</span> <span class="n">GOAL_REWARD</span><span class="p">,</span> <span class="n">COLLISION_REWARD</span><span class="p">,</span><span class="n">FINISH_REWARD</span><span class="p">,</span><span class="n">BLOCKING_COST</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">.5</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.</span><span class="p">,</span><span class="mf">20.</span><span class="p">,</span><span class="o">-</span><span class="mf">1.</span>
+    <span class="n">opposite_actions</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">:</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">6</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">7</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">8</span><span class="p">:</span> <span class="mi">6</span><span class="p">}</span>
+    <span class="n">JOINT</span> <span class="o">=</span> <span class="kc">False</span> <span class="c1"># True for joint estimation of rewards for closeby agents</span>
+    <span class="n">dirDict</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">),</span><span class="mi">1</span><span class="p">:(</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">),</span><span class="mi">2</span><span class="p">:(</span><span class="mi">1</span><span class="p">,</span><span class="mi">0</span><span class="p">),</span><span class="mi">3</span><span class="p">:(</span><span class="mi">0</span><span class="p">,</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span><span class="mi">4</span><span class="p">:(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="mi">0</span><span class="p">),</span><span class="mi">5</span><span class="p">:(</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">),</span><span class="mi">6</span><span class="p">:(</span><span class="mi">1</span><span class="p">,</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span><span class="mi">7</span><span class="p">:(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span><span class="mi">8</span><span class="p">:(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">)}</span>
+    <span class="n">actionDict</span><span class="o">=</span><span class="p">{</span><span class="n">v</span><span class="p">:</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span><span class="n">v</span> <span class="ow">in</span> <span class="n">dirDict</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">world0</span><span class="p">,</span> <span class="n">goals</span><span class="p">,</span> <span class="n">diagonal</span><span class="p">,</span> <span class="n">num_agents</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize warehouse environment state.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            world0 (np.ndarray): Initial world state matrix</span>
+<span class="sd">            goals (np.ndarray): Goal state matrix</span>
+<span class="sd">            diagonal (bool): Whether diagonal movement is allowed</span>
+<span class="sd">            num_agents (int, optional): Number of agents. Defaults to 1.</span>
+<span class="sd">            config (dict, optional): Environment configuration. Defaults to None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">assert</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">world0</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">world0</span><span class="o">.</span><span class="n">shape</span><span class="o">==</span><span class="n">goals</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state</span>                    <span class="o">=</span> <span class="n">world0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">goals</span>                    <span class="o">=</span> <span class="n">goals</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_agents</span>               <span class="o">=</span> <span class="n">num_agents</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">agents</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scanForAgents</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">diagonal</span><span class="o">=</span><span class="n">diagonal</span>
+        <span class="k">assert</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">)</span> <span class="o">==</span> <span class="n">num_agents</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">_gen_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span> <span class="n">Agent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate task sequence for an agent.</span>
+
+<span class="sd">        Generates a series of pickup and delivery tasks based on the agent&#39;s initial position and goal location.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            agent (Agent): Agent to generate tasks for</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            List[Tuple[int, int]]: Sequence of task locations, each element being (x, y) coordinates</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">dropoff_lots</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;dropoff_lots&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">pickup_lots</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;pickup_lots&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+        <span class="n">task_list</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">position</span><span class="p">))</span><span class="c1"># 将agent的最后的停止位置添加到任务列表中</span>
+        
+        <span class="k">if</span> <span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">))]))</span>
+            <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">num_tasks</span><span class="p">):</span>
+                <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">))]))</span>
+                <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">))]))</span>
+                <span class="c1"># if np.random.rand() &lt; 0.3:</span>
+                <span class="c1">#     task_list.append(tuple(agent.position))</span>
+            <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">))</span> <span class="c1"># 将agent的第一个goal添加到任务列表中</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">))]))</span>
+            <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">num_tasks</span><span class="p">):</span>
+                <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dropoff_lots</span><span class="p">))]))</span>
+                <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pickup_lots</span><span class="p">))]))</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mf">0.3</span><span class="p">:</span>
+                    <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">position</span><span class="p">))</span>
+            <span class="n">task_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">))</span>
+            <span class="c1"># task_list.append(tuple(agent.goal)) # 将agent的第一个goal添加到任务列表中</span>
+            
+        <span class="c1"># if np.random.rand() &lt; 0.5:</span>
+        <span class="c1">#     for _ in range(random.randint(50, 100)):</span>
+        <span class="c1">#         task_list.append(tuple(agent.position))</span>
+
+        <span class="k">return</span> <span class="n">task_list</span>
+        
+
+<div class="viewcode-block" id="State.scanForAgents"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.scanForAgents">[docs]</a>    <span class="k">def</span> <span class="nf">scanForAgents</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Agent</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;扫描并初始化所有智能体。</span>
+
+<span class="sd">        扫描世界状态矩阵，找到所有智能体的位置和目标，并初始化它们的属性。</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Dict[str, Agent]: 智能体字典，键为智能体名称，值为Agent对象</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">agents</span> <span class="o">=</span> <span class="p">[</span><span class="n">Agent</span><span class="p">(</span><span class="n">world</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="p">,</span> <span class="n">id_label</span><span class="o">=</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_agents</span><span class="p">)]</span>
+        <span class="n">expand_state</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="mi">10</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">+</span><span class="mi">10</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">expand_state</span><span class="p">[</span><span class="mi">5</span><span class="p">:</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span><span class="mi">5</span><span class="p">:</span><span class="o">-</span><span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span>
+        <span class="n">map_shape</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span>
+
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                <span class="k">if</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]</span><span class="o">&gt;</span><span class="mi">0</span><span class="p">):</span>
+                    <span class="n">agent_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]</span><span class="o">-</span><span class="mi">1</span>
+                    <span class="n">agents</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_index</span><span class="p">)]</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">))</span>
+                    <span class="n">agents</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_index</span><span class="p">)]</span><span class="o">.</span><span class="n">grid_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">))</span>
+                    <span class="n">agents</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_index</span><span class="p">)]</span><span class="o">.</span><span class="n">start_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">))</span>
+                    <span class="n">agents</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_index</span><span class="p">)]</span><span class="o">.</span><span class="n">last_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">))</span>
+                    <span class="n">agents</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_index</span><span class="p">)]</span><span class="o">.</span><span class="n">pos_history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">agents</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_index</span><span class="p">)]</span><span class="o">.</span><span class="n">position</span><span class="p">)</span>
+                    <span class="n">agents</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_index</span><span class="p">)]</span><span class="o">.</span><span class="n">num_occupy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">expand_state</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">11</span><span class="p">,</span><span class="n">j</span><span class="p">:</span><span class="n">j</span><span class="o">+</span><span class="mi">11</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">expand_state</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">11</span><span class="p">,</span><span class="n">j</span><span class="p">:</span><span class="n">j</span><span class="o">+</span><span class="mi">11</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+                    
+                <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]</span><span class="o">!=</span><span class="mi">0</span><span class="p">):</span>
+                    <span class="n">goals_agents</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]</span>
+                    <span class="k">for</span> <span class="n">agent_ind</span> <span class="ow">in</span> <span class="n">goals_agents</span><span class="p">:</span>
+                        <span class="n">agent_index</span> <span class="o">=</span> <span class="n">agent_ind</span> <span class="o">-</span> <span class="mi">1</span> 
+                        <span class="n">agents</span><span class="p">[</span><span class="n">agent_index</span><span class="p">]</span><span class="o">.</span><span class="n">goal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">tuple</span><span class="p">([</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]))</span>
+                        <span class="n">agents</span><span class="p">[</span><span class="n">agent_index</span><span class="p">]</span><span class="o">.</span><span class="n">goal_list</span> <span class="o">=</span> <span class="p">[]</span>
+                        <span class="n">agents</span><span class="p">[</span><span class="n">agent_index</span><span class="p">]</span><span class="o">.</span><span class="n">num_tasks</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+                        
+                        <span class="c1"># agents[agent_index].num_tasks = int(500 / self.num_agents)</span>
+                        <span class="n">agents</span><span class="p">[</span><span class="n">agent_index</span><span class="p">]</span><span class="o">.</span><span class="n">done_goals</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">agents</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">map_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">map_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="c1">#     agent.goal_list = self._gen_task(agent)</span>
+            <span class="c1"># elif use_schedule:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span> <span class="o">=</span> <span class="n">generate_tasks</span><span class="p">(</span><span class="n">pickup_lots</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;pickup_lots&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> 
+                                       <span class="n">dropoff_lots</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;dropoff_lots&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> 
+                                       <span class="n">num_tasks</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span>
+                <span class="n">selected_task</span><span class="p">,</span> <span class="n">new_tasks</span> <span class="o">=</span> <span class="n">select_optimal_task_vectorized</span><span class="p">(</span><span class="n">tasks</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">,</span> 
+                                                                        <span class="n">agent_current_position</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> 
+                                                                        <span class="n">agent_current_goal</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)</span>
+                <span class="n">agent</span><span class="o">.</span><span class="n">goal_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">selected_task</span><span class="p">[</span><span class="s1">&#39;dropoff_position&#39;</span><span class="p">],</span> <span class="n">selected_task</span><span class="p">[</span><span class="s1">&#39;pickup_position&#39;</span><span class="p">]]</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)]</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">id_label</span><span class="p">)</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)]</span> <span class="o">==</span> <span class="p">[]:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">0</span>
+                <span class="n">agent</span><span class="o">.</span><span class="n">goal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal_list</span><span class="o">.</span><span class="n">pop</span><span class="p">())</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)]</span> <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">id_label</span><span class="p">]</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">id_label</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span> <span class="o">=</span> <span class="n">new_tasks</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">agent</span><span class="o">.</span><span class="n">goal_list</span> <span class="o">=</span> <span class="p">[]</span>
+
+            
+        <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">([</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">last_pos</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">agents</span><span class="p">])</span>
+        <span class="n">agents</span> <span class="o">=</span> <span class="p">{</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">agent</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">agent</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">agents</span><span class="p">)}</span>
+        <span class="k">return</span> <span class="n">agents</span></div>
+
+<div class="viewcode-block" id="State.getPos"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.getPos">[docs]</a>    <span class="k">def</span> <span class="nf">getPos</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get current grid position of specified agent.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            agent_id (int): Agent ID</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            np.ndarray: Agent&#39;s grid coordinates [x, y]</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_id</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">grid_pos</span></div>
+
+<div class="viewcode-block" id="State.getPastPos"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.getPastPos">[docs]</a>    <span class="k">def</span> <span class="nf">getPastPos</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get previous position of specified agent.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            agent_id (int): Agent ID</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            np.ndarray: Agent&#39;s previous position coordinates [x, y]</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_id</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">last_pos</span></div>
+
+<div class="viewcode-block" id="State.getGoal"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.getGoal">[docs]</a>    <span class="k">def</span> <span class="nf">getGoal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get goal position of specified agent.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            agent_id (int): Agent ID</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            np.ndarray: Agent&#39;s goal position coordinates [x, y]</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">agent_id</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">goal</span></div>
+    
+<div class="viewcode-block" id="State.diagonalCollision"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.diagonalCollision">[docs]</a>    <span class="k">def</span> <span class="nf">diagonalCollision</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">newPos</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;检查智能体的对角线移动是否会导致碰撞。</span>
+
+<span class="sd">        检查智能体移动到新位置时是否会与其他智能体发生对角线碰撞。</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            agent_id (int): 要检查的智能体ID</span>
+<span class="sd">            newPos (Tuple[int, int]): 智能体要移动到的新位置</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            bool: 如果会发生对角线碰撞返回True，否则返回False</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+<span class="c1">#        def eq(f1,f2):return abs(f1-f2)&lt;0.001</span>
+        <span class="k">def</span> <span class="nf">collide</span><span class="p">(</span><span class="n">a1</span><span class="p">,</span><span class="n">a2</span><span class="p">,</span><span class="n">b1</span><span class="p">,</span><span class="n">b2</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">            a1,a2 are coords for agent 1, b1,b2 coords for agent 2, returns true if these collide diagonally</span>
+<span class="sd">            &#39;&#39;&#39;</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span> <span class="p">(</span><span class="n">a1</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="n">a2</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">/</span><span class="mf">2.</span> <span class="p">,</span> <span class="p">(</span><span class="n">b1</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="n">b2</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">/</span><span class="mf">2.</span> <span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span> <span class="p">(</span><span class="n">a1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">+</span><span class="n">a2</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mf">2.</span> <span class="p">,</span> <span class="p">(</span><span class="n">b1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">+</span><span class="n">b2</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mf">2.</span> <span class="p">)</span>
+        <span class="k">assert</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">newPos</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="c1">#up until now we haven&#39;t moved the agent, so getPos returns the &quot;old&quot; location</span>
+        <span class="n">lastPos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPos</span><span class="p">(</span><span class="n">agent_id</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="bp">self</span><span class="o">.</span><span class="n">num_agents</span><span class="o">+</span><span class="mi">1</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">agent</span> <span class="o">==</span> <span class="n">agent_id</span><span class="p">:</span> <span class="k">continue</span>
+            <span class="n">aPast</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPastPos</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+            <span class="n">aPres</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPos</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">collide</span><span class="p">(</span><span class="n">aPast</span><span class="p">,</span><span class="n">aPres</span><span class="p">,</span><span class="n">lastPos</span><span class="p">,</span><span class="n">newPos</span><span class="p">):</span> <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+
+    <span class="c1">#try to move agent and return the status</span>
+<div class="viewcode-block" id="State.moveAgent"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.moveAgent">[docs]</a>    <span class="k">def</span> <span class="nf">moveAgent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">direction</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">agent_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Attempt to move an agent and return the movement status.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            direction (Tuple[int, int]): Movement direction vector (dx, dy)</span>
+<span class="sd">            agent_id (int): ID of the agent to move</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            int: Movement status code:</span>
+<span class="sd">                2: Action executed and left goal</span>
+<span class="sd">                1: Action executed and reached/stayed at goal</span>
+<span class="sd">                0: Action executed</span>
+<span class="sd">                -1: Out of bounds</span>
+<span class="sd">                -2: Collision with wall</span>
+<span class="sd">                -3: Collision with other agent</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">ax</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">grid_pos</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">ay</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">grid_pos</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+        <span class="c1"># Not moving is always allowed</span>
+        <span class="k">if</span><span class="p">(</span><span class="n">direction</span><span class="o">==</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">)):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">last_pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">grid_pos</span>
+            <span class="k">return</span> <span class="mi">1</span> <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="p">,</span><span class="n">ay</span><span class="p">],</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">agent_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="p">,</span><span class="n">ay</span><span class="p">]))</span> <span class="k">else</span> <span class="mi">0</span>
+
+        <span class="c1"># Otherwise, let&#39;s look at the validity of the move</span>
+        <span class="n">dx</span><span class="p">,</span><span class="n">dy</span> <span class="o">=</span> <span class="n">direction</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">direction</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span><span class="p">(</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="o">&gt;=</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">or</span> <span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="o">&lt;</span><span class="mi">0</span> <span class="ow">or</span> <span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="o">&gt;=</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">or</span> <span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">):</span><span class="c1">#out of bounds</span>
+            <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="k">if</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">]</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">):</span><span class="c1">#collide with static obstacle</span>
+            <span class="k">return</span> <span class="o">-</span><span class="mi">2</span>
+        <span class="k">if</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">]</span><span class="o">&gt;</span><span class="mi">0</span><span class="p">):</span><span class="c1">#collide with robot</span>
+            <span class="k">return</span> <span class="o">-</span><span class="mi">3</span>
+        <span class="c1"># check for diagonal collisions</span>
+        <span class="k">if</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">diagonal</span><span class="p">):</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">diagonalCollision</span><span class="p">(</span><span class="n">agent_id</span><span class="p">,(</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">)):</span>
+                <span class="k">return</span> <span class="o">-</span><span class="mi">3</span>
+        <span class="c1"># No collision: we can carry out the action</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="n">ax</span><span class="p">,</span><span class="n">ay</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">]</span> <span class="o">=</span> <span class="n">agent_id</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">last_pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">grid_pos</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">agent_id</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">grid_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">))</span>
+        
+        <span class="c1"># if (ax+dx+dx&gt;=self.state.shape[0] or ax+dx+dx&lt;0 or ay+dy+dy&gt;=self.state.shape[1] or ay+dy+dy&lt;0): #agent 前方有障碍物</span>
+        <span class="c1">#     self.agents[f&#39;agent_f{agent_id}&#39;].speed = 0</span>
+        <span class="c1"># elif self.state[ax+dx+dx,ay+dy+dy] == 0: </span>
+        <span class="c1">#     self.agents[f&#39;agent_f{agent_id}&#39;].speed = 1</span>
+        <span class="c1"># elif self.state[ax+dx+dx,ay+dy+dy] != 0:</span>
+        <span class="c1">#     self.agents[f&#39;agent_f{agent_id}&#39;].speed = 0</span>
+
+            
+        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span>  <span class="ow">and</span> <span class="p">(</span><span class="n">agent_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">]):</span>
+            <span class="k">return</span> <span class="mi">1</span>
+        <span class="k">elif</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span><span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">agent_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="o">+</span><span class="n">dx</span><span class="p">,</span> <span class="n">ay</span><span class="o">+</span><span class="n">dy</span><span class="p">])</span> <span class="ow">and</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="p">,</span><span class="n">ay</span><span class="p">]</span><span class="o">!=</span> <span class="mi">0</span>  <span class="ow">and</span> <span class="n">agent_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">ax</span><span class="p">,</span><span class="n">ay</span><span class="p">]):</span>
+            <span class="k">return</span> <span class="mi">2</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mi">0</span></div>
+
+    <span class="c1"># try to execture action and return whether action was executed or not and why</span>
+    <span class="c1">#returns:</span>
+    <span class="c1">#     2: action executed and left goal</span>
+    <span class="c1">#     1: action executed and reached goal (or stayed on)</span>
+    <span class="c1">#     0: action executed</span>
+    <span class="c1">#    -1: out of bounds</span>
+    <span class="c1">#    -2: collision with wall</span>
+    <span class="c1">#    -3: collision with robot</span>
+<div class="viewcode-block" id="State.act"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.act">[docs]</a>    <span class="k">def</span> <span class="nf">act</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Execute an action for the agent.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            action (int): Action code:</span>
+<span class="sd">                0: Stay still</span>
+<span class="sd">                1: right </span>
+<span class="sd">                2: down</span>
+<span class="sd">                3: left</span>
+<span class="sd">                4: up</span>
+<span class="sd">            agent_id (int): ID of the agent to execute the action</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            int: Action execution status code, same as moveAgent return values</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># 0     1  2  3  4 </span>
+        <span class="c1"># still N  E  S  W</span>
+        <span class="c1"># agent_id: 1,2, ..., num_agents (no 0)</span>
+        <span class="n">direction</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getDir</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
+        <span class="n">moved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">moveAgent</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">moved</span></div>
+
+<div class="viewcode-block" id="State.getDir"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.getDir">[docs]</a>    <span class="k">def</span> <span class="nf">getDir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get direction vector for the given action.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            action (int): Action code</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Tuple[int, int]: Direction vector (dx, dy)</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">dirDict</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">action</span><span class="p">)]</span></div>
+    
+<div class="viewcode-block" id="State.getAction"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.getAction">[docs]</a>    <span class="k">def</span> <span class="nf">getAction</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">direction</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get action code for the given direction vector.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            direction (Tuple[int, int]): Direction vector (dx, dy)</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            int: Action code</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">actionDict</span><span class="p">[</span><span class="n">direction</span><span class="p">]</span></div>
+
+    <span class="c1"># Compare with a plan to determine job completion</span>
+<div class="viewcode-block" id="State.done"><a class="viewcode-back" href="../../ENV.html#ENV.world.State.done">[docs]</a>    <span class="k">def</span> <span class="nf">done</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Check task completion status.</span>
+
+<span class="sd">        Checks if all agents have reached their goal positions and assigns new tasks to agents who have completed their current tasks.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            int: Number of agents that have completed their tasks</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">numComplete</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span><span class="p">):</span>
+            <span class="n">agent_pos</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">position</span><span class="p">)</span>
+            <span class="n">agent_goal</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">goal</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">agent_pos</span> <span class="o">==</span> <span class="n">agent_goal</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">done_goals</span> <span class="o">=</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">!=</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">goal_list</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+                        <span class="n">agent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span>
+                        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span> <span class="o">!=</span> <span class="p">[]:</span>
+                            <span class="n">selected_task</span><span class="p">,</span> <span class="n">new_tasks</span> <span class="o">=</span> <span class="n">select_optimal_task_vectorized</span><span class="p">(</span><span class="n">tasks</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">,</span> 
+                                                                                <span class="n">agent_current_position</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> 
+                                                                                <span class="n">agent_current_goal</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span><span class="p">)</span>
+                            <span class="n">agent</span><span class="o">.</span><span class="n">goal_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">selected_task</span><span class="p">[</span><span class="s1">&#39;dropoff_position&#39;</span><span class="p">],</span> <span class="n">selected_task</span><span class="p">[</span><span class="s1">&#39;pickup_position&#39;</span><span class="p">]]</span> <span class="o">+</span> <span class="n">agent</span><span class="o">.</span><span class="n">goal_list</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span> <span class="o">=</span> <span class="n">new_tasks</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="c1"># 检查是否已经添加过start_pos</span>
+                            <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="s1">&#39;start_pos_added&#39;</span><span class="p">):</span>
+                                <span class="n">agent</span><span class="o">.</span><span class="n">goal_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">start_pos</span><span class="p">]</span> <span class="o">+</span> <span class="n">agent</span><span class="o">.</span><span class="n">goal_list</span>
+                                <span class="n">agent</span><span class="o">.</span><span class="n">start_pos_added</span> <span class="o">=</span> <span class="kc">True</span>
+
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">goal_list</span> <span class="o">==</span> <span class="p">[]:</span>
+                    <span class="n">numComplete</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">agent_goal</span><span class="p">]</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">agent_goal</span><span class="p">]</span> <span class="o">==</span> <span class="p">[]:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="n">agent_goal</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+
+                    <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">goal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">goal_list</span><span class="o">.</span><span class="n">pop</span><span class="p">())</span>
+                    <span class="n">new_goal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">goal</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">new_goal</span><span class="p">)],</span> <span class="nb">list</span><span class="p">):</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">new_goal</span><span class="p">)]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">goals</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">new_goal</span><span class="p">)]</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span><span class="p">]</span>
+
+                    <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">heading</span> <span class="o">=</span> <span class="mi">0</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">done_goals</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">return</span> <span class="n">numComplete</span> <span class="c1">#, numComplete/float(len(self.agents))</span></div></div>
+
+    <span class="c1"># def done(self):</span>
+    <span class="c1">#     numComplete = 0</span>
+    <span class="c1">#     for i in range(1,len(self.agents)+1):</span>
+            
+    <span class="c1">#         agent_pos = self.agents[f&quot;agent_f{i}&quot;].position</span>
+    <span class="c1">#         if self.goals[agent_pos[0],agent_pos[1]] == i:</span>
+    <span class="c1">#             numComplete += 1</span>
+    <span class="c1">#     return numComplete==len(self.agents) #, numComplete/float(len(self.agents))</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, ocean.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

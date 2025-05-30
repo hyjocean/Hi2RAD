@@ -1,0 +1,68 @@
+SEED: 
+DEFALT_PROB_IMITATION: 0.2
+EPISODE_BUFFER_SIZE: 200
+EXPERIENCE_BUFFER_SIZE: 500
+EPISODE_REWARD_MEAN_STOP: 52.
+ENTROPY_COEFF: 100
+ENTROPY_COEFF_DECAY: 0.5
+ENTROPY_MIN: 0.01
+ENTROPY_DECAY_FREQ: 20
+
+update_freq: 20
+gpu_id: 0
+gamma: .95
+
+
+max_episode_reward_mean: 0
+# Path: model.yml
+PATH:
+  ref_path_file: "/home/bld/HK_RL/RLagents_v17/lMRP_paths"
+  cbs_file: "/home/bld/HK_RL/RLagents_v17/libMultiRobotPlanning/build/cbs"
+
+LOG:
+  print_interval: 1
+  log_path: "/home/bld/HK_RL/RLagents_v17/logs/"
+
+batch_size: 10_000
+
+entr_alpha: 0.01
+episode_step_count: 5_000
+
+optimal:
+  opt: 'adam' 
+  lr : 0.0001 
+  weight_decay : 0.0001
+  momentum : 0.9
+  epochs : 1_000_000
+  sched : 'cosine' 
+  min_lr : 0.000001
+  warmup_lr : 0.0001
+  warmup_epochs : 500 
+  cooldown_epochs : 10000
+  decay_epochs: [2000, 5000, 10_000, 30_000, 50_000, 60_000, 80_000, 100_000]
+  decay_rate : 0.5
+
+SAVE:
+  save_ckpt_freq: 200
+  model:
+
+REWARD:
+  ACTION_COST: -0.1
+  IDLE_COST: -0.3
+  GOAL_REWARD: 5
+  COLLISION_REWARD: -20
+  FINISH_REWARD: 50
+  BLOCKING_COST: -1
+
+ENV:
+  num_actions: 5
+  num_agents: 2
+  obs_size: 10
+  max_steps: 150
+  OPTIONS:
+    PROB: (0, 0.1)
+    DIAGONAL_MOVEMENT: False
+    map_size: (10, 40) # int or tupel
+    map_shape: (214, 16)
+  RENDER:
+    fps: 10

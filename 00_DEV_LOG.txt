@@ -1,0 +1,61 @@
+### 
+RLagents_v14:
+将顺序执行agent换成用grid存放，以空间换时间
+现在step/time与primal一致，需再降低时间成本
+预计v15实现agent分组，实现agent分组寻路
+###
+
+
+### 
+RLagents_v13:
+把world中的self.goals改成可重复选取goal的，意思是，goalmap中同一个位置允许为多个agent的目标
+已修改：
+    合并empty-square-map 和warehouse 和domain-a的地图设置 ✅
+    改变_check_turn的检测方式：✅
+        before: cbs路径生成（agent数量增加后，消耗时间太长
+        now: 检测前方next1pos 和next2pos 到目标的距离，若next2pos更远，则说明，next1pos需要转弯
+            （相较于before，在agent数量增加后，消耗时间减少， 但仍然大于primal）
+
+待修改：
+    寻路存在某些反方向错误（待解决
+###
+
+
+
+### 
+RLagents_v12:
+已完成连续化寻路以及lifelong功能
+寻路存在某些反方向错误（待解决
+指定地图的寻路和设置，预计见RLagents_v13
+###
+
+
+
+###
+RLagents_v11:
+已改变仓库大小，增加pickup_lots, dropoff_lots, parking_lots等等功能区
+实现lifelong功能（给予随机生成的task_list，为每一个agent生成一个goal_list）
+
+连续化预计见RLagents_v12
+####
+
+
+
+### 
+RLagents_v10:
+目前版本为利用在40地图大小上继续训练的model，进行仓库中(16,214), 107agents的训练寻路
+model_path: "params/-1_obstacle_0.3_imiprob_0.2_9846/best_model_episode_mean_reward.pth"本路径下非RLagents_v6
+
+可直接于scripts_tst.py中运行
+令args.ckpt = model_path
+需要修改config
+‘’‘
+config["ENV"]["OPTIONS"]['map_shape'] = '(16，214)'
+config["ENV"]['OPTIONS']['map_size']='(40,40)'
+config["ENV"]['num_agents']=107                 #（214//2）
+config["ENV"]['OPTIONS']['PROB']='(0,0.0001)'
+‘’‘
+
+
+没有lifelong，和停车位等设置，这两个功能预计见RLagents_v11
+####

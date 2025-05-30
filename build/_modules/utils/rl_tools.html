@@ -1,0 +1,297 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>utils.rl_tools &mdash; Hi2RL v17 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="../../" id="documentation_options" src="../../_static/documentation_options.js?v=e6b710c1"></script>
+      <script src="../../_static/doctools.js?v=888ff710"></script>
+      <script src="../../_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            Hi2RL
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../ENV.html">ENV package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../model.html">model package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../utils.html">utils package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../main.html">main module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../train.html">train module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">Hi2RL</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">utils.rl_tools</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for utils.rl_tools</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>
+<span class="kn">import</span> <span class="nn">scipy.signal</span> <span class="k">as</span> <span class="nn">signal</span>
+<span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="viewcode-block" id="discount"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.discount">[docs]</a><span class="k">def</span> <span class="nf">discount</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">gamma</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">signal</span><span class="o">.</span><span class="n">lfilter</span><span class="p">([</span><span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="n">gamma</span><span class="p">],</span> <span class="n">x</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span></div>
+
+<div class="viewcode-block" id="good_discount"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.good_discount">[docs]</a><span class="k">def</span> <span class="nf">good_discount</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">gamma</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">discount</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">gamma</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="EpisodeBuffer"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.EpisodeBuffer">[docs]</a><span class="k">class</span> <span class="nc">EpisodeBuffer</span><span class="p">:</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_size</span><span class="p">,</span> <span class="n">num_agents</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        初始化多智能体 buffer。</span>
+
+<span class="sd">        :param max_size: 缓冲区的最大容量。</span>
+<span class="sd">        :param num_agents: 智能体的数量。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span> <span class="o">=</span> <span class="n">max_size</span><span class="o">+</span><span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_agents</span> <span class="o">=</span> <span class="n">num_agents</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span> <span class="o">=</span> <span class="p">[</span><span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_agents</span><span class="p">)]</span>
+
+<div class="viewcode-block" id="EpisodeBuffer.add"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.EpisodeBuffer.add">[docs]</a>    <span class="k">def</span> <span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">,</span> <span class="n">observation</span><span class="p">,</span> <span class="n">available_actions</span><span class="p">,</span> <span class="n">action</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">done</span><span class="p">,</span><span class="n">vf</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        向 buffer 中添加一条经验数据。</span>
+
+<span class="sd">        :param agent_id: 智能体的 ID。</span>
+<span class="sd">        :param observation: 观测。</span>
+<span class="sd">        :param action: 动作。</span>
+<span class="sd">        :param reward: 奖励。</span>
+<span class="sd">        :param next_observation: 下一时刻的观测。</span>
+<span class="sd">        :param done: 是否终止。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">[</span><span class="n">agent_id</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">observation</span><span class="p">,</span> <span class="n">available_actions</span><span class="p">,</span> <span class="n">action</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">done</span><span class="p">,</span> <span class="n">vf</span><span class="p">[</span><span class="n">agent_id</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()])</span></div>
+
+<div class="viewcode-block" id="EpisodeBuffer.get_all_actions"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.EpisodeBuffer.get_all_actions">[docs]</a>    <span class="k">def</span> <span class="nf">get_all_actions</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">actss</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">)):</span>
+            <span class="n">acts</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">step_ctx</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">[</span><span class="n">i</span><span class="p">]):</span>
+                <span class="n">acts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+            <span class="n">actss</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">acts</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">actss</span></div>
+<div class="viewcode-block" id="EpisodeBuffer.sample"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.EpisodeBuffer.sample">[docs]</a>    <span class="nd">@staticmethod</span>
+    <span class="k">def</span> <span class="nf">sample</span><span class="p">(</span><span class="n">gamma</span><span class="p">,</span> <span class="n">buffer</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        从 buffer 中随机采样一批经验数据。</span>
+
+<span class="sd">        :param batch_size: 采样的批次大小。</span>
+<span class="sd">        :return: 采样的经验数据。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">maps</span>      <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">goal_vectors</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">available_actions</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">actions</span>    <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">rewards</span>    <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">dones</span>      <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">vfs</span>        <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">advantages</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">seq_lens</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">dis_rew</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">adv</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">buffer</span><span class="p">)):</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">step_ctx</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">buffer</span><span class="p">[</span><span class="n">i</span><span class="p">]):</span>
+                <span class="c1"># single agent experience in one episode</span>
+                <span class="n">maps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">&#39;maps&#39;</span><span class="p">])</span>
+                <span class="n">goal_vectors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">])</span>
+                <span class="n">available_actions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+                <span class="n">actions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+                <span class="n">rewards</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+                <span class="n">dones</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span>
+                <span class="n">vfs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step_ctx</span><span class="p">[</span><span class="mi">5</span><span class="p">])</span>
+
+            <span class="n">discounted_rewards</span> <span class="o">=</span> <span class="n">discount</span><span class="p">(</span><span class="n">rewards</span><span class="p">,</span> <span class="n">gamma</span><span class="p">)[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">advantages</span> <span class="o">=</span> <span class="n">rewards</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">gamma</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">vfs</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">vfs</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">advantages</span> <span class="o">=</span> <span class="n">discount</span><span class="p">(</span><span class="n">advantages</span><span class="p">,</span> <span class="n">gamma</span><span class="p">)</span>
+            <span class="n">seq_lens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">j</span><span class="p">)</span>
+            
+            <span class="n">maps</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">goal_vectors</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">available_actions</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">actions</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">dones</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+            <span class="n">rewards</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">vfs</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">dis_rew</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">discounted_rewards</span><span class="p">)</span>
+            <span class="n">adv</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">advantages</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">maps</span> <span class="o">==</span> <span class="p">[]:</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">goal_vectors</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">actions</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">dis_rew</span><span class="p">,</span> <span class="n">adv</span><span class="p">,</span> <span class="n">seq_lens</span></div>
+
+    <span class="k">def</span> <span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        返回 buffer 中存储的经验数据数量。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    
+<div class="viewcode-block" id="EpisodeBuffer.is_full"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.EpisodeBuffer.is_full">[docs]</a>    <span class="k">def</span> <span class="nf">is_full</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span></div>
+    
+<div class="viewcode-block" id="EpisodeBuffer.clear"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.EpisodeBuffer.clear">[docs]</a>    <span class="k">def</span> <span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span> <span class="o">=</span> <span class="p">[</span><span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_agents</span><span class="p">)]</span></div></div>
+
+    
+<div class="viewcode-block" id="softmax"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.softmax">[docs]</a><span class="k">def</span> <span class="nf">softmax</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">10.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute softmax values for each sets of scores in x.&quot;&quot;&quot;</span>
+    <span class="n">e_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">((</span><span class="n">x</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="o">/</span> <span class="n">temperature</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">e_x</span> <span class="o">/</span> <span class="n">e_x</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="ExperienceBuffer"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.ExperienceBuffer">[docs]</a><span class="k">class</span> <span class="nc">ExperienceBuffer</span><span class="p">:</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_size</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        初始化多智能体 buffer。</span>
+
+<span class="sd">        :param max_size: 缓冲区的最大容量。</span>
+<span class="sd">        :param num_agents: 智能体的数量。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span> <span class="o">=</span> <span class="n">max_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="n">max_size</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">episode_reward</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="n">max_size</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ExperienceBuffer.add"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.ExperienceBuffer.add">[docs]</a>    <span class="k">def</span> <span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">episode_buffer</span><span class="p">,</span> <span class="n">episode_reward</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        向 buffer 中添加一条经验数据。</span>
+
+<span class="sd">        :param agent_id: 智能体的 ID。</span>
+<span class="sd">        :param observation: 观测。</span>
+<span class="sd">        :param action: 动作。</span>
+<span class="sd">        :param reward: 奖励。</span>
+<span class="sd">        :param next_observation: 下一时刻的观测。</span>
+<span class="sd">        :param done: 是否终止。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">episode_buffer</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">episode_reward</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">episode_reward</span><span class="p">)</span></div>
+    
+<div class="viewcode-block" id="ExperienceBuffer.sample"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.ExperienceBuffer.sample">[docs]</a>    <span class="k">def</span> <span class="nf">sample</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        从 buffer 中随机采样一批经验数据。</span>
+
+<span class="sd">        :param batch_size: 采样的批次大小。</span>
+<span class="sd">        :return: 采样的经验数据。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        
+        <span class="k">if</span> <span class="n">batch_size</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">):</span> 
+            <span class="n">ew</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">episode_reward</span><span class="p">)</span> <span class="o">-</span> <span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">episode_reward</span><span class="p">))</span>
+            <span class="n">probability</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">ew</span><span class="p">)</span>
+            <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">probability</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span> 
+            <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">)))</span>
+        
+        <span class="n">mapss</span>     <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">goal_vectorss</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">disc_rewss</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">advss</span>      <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">actss</span>      <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">seq_lenss</span>  <span class="o">=</span> <span class="p">[]</span> 
+        <span class="k">for</span> <span class="nb">id</span> <span class="ow">in</span> <span class="n">index</span><span class="p">:</span> 
+            <span class="n">maps</span><span class="p">,</span> <span class="n">goal_vectors</span><span class="p">,</span> <span class="n">actions</span><span class="p">,</span> <span class="n">disc_rews</span><span class="p">,</span> <span class="n">advs</span><span class="p">,</span> <span class="n">seq_lens</span> <span class="o">=</span> <span class="n">EpisodeBuffer</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mf">0.9</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">[</span><span class="nb">id</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">maps</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">mapss</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">maps</span><span class="p">)</span>
+            <span class="n">goal_vectorss</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">goal_vectors</span><span class="p">)</span>
+            <span class="n">actss</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+            <span class="n">disc_rewss</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">disc_rews</span><span class="p">)</span>
+            <span class="n">advss</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">advs</span><span class="p">)</span>
+            <span class="n">seq_lenss</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">seq_lens</span><span class="p">)</span>
+
+        <span class="n">mapss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">mapss</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">goal_vectorss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">goal_vectorss</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">actss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">actss</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">assert</span> <span class="n">mapss</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="nb">sum</span><span class="p">(</span><span class="n">seq_lenss</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">disc_rewss</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">advss</span><span class="p">)</span> <span class="o">==</span> <span class="n">actss</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">goal_vectorss</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">&quot;The maps/vector number error&quot;</span>
+
+
+        <span class="k">return</span> <span class="n">mapss</span><span class="p">,</span> <span class="n">goal_vectorss</span><span class="p">,</span> <span class="n">actss</span><span class="p">,</span> <span class="n">disc_rewss</span><span class="p">,</span> <span class="n">advss</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">seq_lenss</span><span class="p">)</span></div>
+
+    <span class="k">def</span> <span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        返回 buffer 中存储的经验数据数量。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ExperienceBuffer.clear"><a class="viewcode-back" href="../../utils.html#utils.rl_tools.ExperienceBuffer.clear">[docs]</a>    <span class="k">def</span> <span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">episode_reward</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">buffer</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">episode_reward</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">)</span></div></div>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, ocean.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

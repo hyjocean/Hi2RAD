@@ -1,0 +1,32 @@
+statistics:
+  cost: 7
+  makespan: 7
+  runtime: 0.000160402
+  highLevelExpanded: 1
+  lowLevelExpanded: 8
+schedule:
+  agent0:
+    - x: 2
+      y: 7
+      t: 0
+    - x: 3
+      y: 7
+      t: 1
+    - x: 4
+      y: 7
+      t: 2
+    - x: 5
+      y: 7
+      t: 3
+    - x: 6
+      y: 7
+      t: 4
+    - x: 6
+      y: 6
+      t: 5
+    - x: 6
+      y: 5
+      t: 6
+    - x: 6
+      y: 4
+      t: 7

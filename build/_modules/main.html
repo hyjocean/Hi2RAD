@@ -1,0 +1,599 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>main &mdash; Hi2RL v17 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js?v=e6b710c1"></script>
+      <script src="../_static/doctools.js?v=888ff710"></script>
+      <script src="../_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Hi2RL
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../ENV.html">ENV package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../model.html">model package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../utils.html">utils package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../main.html">main module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../train.html">train module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Hi2RL</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">main</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for main</h1><div class="highlight"><pre>
+<span></span><span class="c1"># 导入必要的Python标准库</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>  <span class="c1"># 用于数值计算</span>
+<span class="kn">import</span> <span class="nn">networkx</span> <span class="k">as</span> <span class="nn">nx</span>  <span class="c1"># 用于图形处理</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">re</span>  <span class="c1"># 用于正则表达式</span>
+<span class="kn">import</span> <span class="nn">time</span>  <span class="c1"># 用于时间相关操作</span>
+<span class="kn">import</span> <span class="nn">copy</span>  <span class="c1"># 用于对象的深浅拷贝</span>
+<span class="kn">import</span> <span class="nn">random</span>  <span class="c1"># 用于随机数生成</span>
+<span class="kn">import</span> <span class="nn">wandb</span>  <span class="c1"># 用于实验跟踪和可视化</span>
+<span class="kn">import</span> <span class="nn">argparse</span>  <span class="c1"># 用于命令行参数解析</span>
+<span class="kn">import</span> <span class="nn">torch</span>  <span class="c1"># PyTorch深度学习框架</span>
+
+<span class="c1"># 导入自定义模块</span>
+<span class="kn">from</span> <span class="nn">ENV.ware</span> <span class="kn">import</span> <span class="n">Ware</span>  <span class="c1"># 仓库环境模拟器</span>
+<span class="kn">from</span> <span class="nn">model.feature_model</span> <span class="kn">import</span> <span class="n">ActorNet</span>  <span class="c1"># Actor网络模型</span>
+<span class="kn">from</span> <span class="nn">utils.utils</span> <span class="kn">import</span> <span class="n">load_config</span><span class="p">,</span> <span class="n">seed_set</span><span class="p">,</span> <span class="n">configure_logger</span>  <span class="c1"># 工具函数</span>
+
+<span class="c1"># 导入第三方库组件</span>
+<span class="kn">from</span> <span class="nn">timm.optim</span> <span class="kn">import</span> <span class="n">create_optimizer_v2</span><span class="p">,</span> <span class="n">optimizer_kwargs</span>  <span class="c1"># 优化器创建工具</span>
+<span class="kn">from</span> <span class="nn">timm.scheduler</span> <span class="kn">import</span> <span class="n">create_scheduler</span>  <span class="c1"># 学习率调度器</span>
+<span class="kn">from</span> <span class="nn">types</span> <span class="kn">import</span> <span class="n">SimpleNamespace</span>  <span class="c1"># 用于创建简单的命名空间对象</span>
+<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>  <span class="c1"># 用于路径操作</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>  <span class="c1"># 用于创建双端队列</span>
+<span class="kn">from</span> <span class="nn">utils.rl_tools</span> <span class="kn">import</span> <span class="n">EpisodeBuffer</span><span class="p">,</span> <span class="n">ExperienceBuffer</span>  <span class="c1"># 强化学习工具</span>
+<span class="kn">from</span> <span class="nn">tabulate</span> <span class="kn">import</span> <span class="n">tabulate</span>  <span class="c1"># 用于表格输出</span>
+
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">A2C Algorithm Implementation for Multi-Agent Warehouse Environment</span>
+
+<span class="sd">This file implements a multi-agent path planning system based on the A2C (Advantage Actor-Critic) algorithm.</span>
+<span class="sd">Main functionalities include:</span>
+<span class="sd">1. Model Testing (test_a2c): Evaluates trained model performance in multi-agent environments</span>
+<span class="sd">2. Configuration Loading (config_loading): Handles experiment configurations and parameter settings</span>
+<span class="sd">3. Main Program (main): Coordinates the entire testing process</span>
+
+<span class="sd">Key Components:</span>
+<span class="sd">- Environment: Uses Ware class to simulate multi-agent warehouse environment</span>
+<span class="sd">- Model: Implements decision network based on A2C using ActorNet</span>
+<span class="sd">- Tools: Includes features like experience replay, logging, and parameter configuration</span>
+
+<span class="sd">Usage:</span>
+<span class="sd">python main.py [--gpu_id GPU_ID] [--map_size MAP_SIZE] [--PROB PROB] </span>
+<span class="sd">               [--num_agents NUM_AGENTS] [--imi_prob IMI_PROB] [--wandb_log]</span>
+<span class="sd">               [--obs_size OBS_SIZE] [--render_mode RENDER_MODE]</span>
+<span class="sd">               [--config_file CONFIG_FILE] [--ckpt CKPT]</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="test_a2c"><a class="viewcode-back" href="../main.html#main.test_a2c">[docs]</a><span class="k">def</span> <span class="nf">test_a2c</span><span class="p">(</span><span class="n">env</span><span class="p">:</span> <span class="n">Ware</span><span class="p">,</span> <span class="n">actor_net</span><span class="p">:</span> <span class="n">ActorNet</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Test A2C model performance in multi-agent warehouse environment.</span>
+
+<span class="sd">    Uses trained Actor network to evaluate agent path planning performance in warehouse environment.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        env (Ware): Warehouse environment instance</span>
+<span class="sd">        actor_net (ActorNet): Trained Actor network model</span>
+<span class="sd">        config (dict): Configuration dictionary containing:</span>
+<span class="sd">            - LOG: Logging configuration</span>
+<span class="sd">            - device: Running device</span>
+<span class="sd">            - DEFALT_PROB_IMITATION: Imitation learning probability</span>
+<span class="sd">            - EXPERIENCE_BUFFER_SIZE: Experience replay buffer size</span>
+<span class="sd">            - EPISODE_BUFFER_SIZE: Episode buffer size</span>
+<span class="sd">            - Other environment and training related configurations</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: Contains the following test metrics:</span>
+<span class="sd">            - total_length (float): Total path length of all agents</span>
+<span class="sd">            - total_task (int): Total number of completed tasks</span>
+<span class="sd">            - total_time (float): Total execution time</span>
+<span class="sd">            - steps (int): Total number of steps</span>
+<span class="sd">            - numComplete (int): Number of agents that completed tasks</span>
+<span class="sd">            - exe_time_makespan (float): Execution time span (longest execution time)</span>
+<span class="sd">            - exe_time_flowtime (float): Total flow time (sum of all execution times)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># 从配置中获取必要参数和初始化缓冲区</span>
+    <span class="n">logger</span>                   <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;logger&#39;</span><span class="p">]</span>  <span class="c1"># 获取日志记录器</span>
+    <span class="n">device</span>                   <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">]</span>  <span class="c1"># 获取运行设备</span>
+    <span class="n">DEFALT_PROB_IMITATION</span>    <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;DEFALT_PROB_IMITATION&#39;</span><span class="p">]</span>  <span class="c1"># 获取模仿学习概率</span>
+    <span class="n">EXPERIENCE_BUFFER_SIZE</span>   <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;EXPERIENCE_BUFFER_SIZE&#39;</span><span class="p">]</span>  <span class="c1"># 获取经验回放缓冲区大小</span>
+    <span class="n">EPISODE_REWARD_MEAN_STOP</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;EPISODE_REWARD_MEAN_STOP&#39;</span><span class="p">]</span>  <span class="c1"># 获取停止条件阈值</span>
+    <span class="n">EXPERIENCE_BUFFER</span>        <span class="o">=</span> <span class="n">ExperienceBuffer</span><span class="p">(</span><span class="n">EXPERIENCE_BUFFER_SIZE</span><span class="p">)</span>  <span class="c1"># 创建经验回放缓冲区</span>
+    <span class="n">EPISODE_BUFFER_SIZE</span>      <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;EPISODE_BUFFER_SIZE&#39;</span><span class="p">]</span>  <span class="c1"># 获取回合缓冲区大小</span>
+    <span class="n">EPISODE_BUFFER</span>           <span class="o">=</span> <span class="n">EpisodeBuffer</span><span class="p">(</span><span class="n">EPISODE_BUFFER_SIZE</span><span class="p">,</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENV&#39;</span><span class="p">][</span><span class="s1">&#39;num_agents&#39;</span><span class="p">])</span>  <span class="c1"># 创建回合缓冲区</span>
+
+    <span class="c1"># 初始化评估指标</span>
+    <span class="n">episode_rewards_mean</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>  <span class="c1"># 用于存储最近1000个回合的平均奖励</span>
+    <span class="n">done_flag</span>            <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># 完成标志</span>
+    <span class="n">mem_use_prob</span>         <span class="o">=</span> <span class="mf">1.0</span>  <span class="c1"># 记忆使用概率</span>
+    
+    <span class="c1"># 初始化环境和模型状态</span>
+    <span class="n">obses</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">options</span><span class="o">=</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;map_dict&#39;</span><span class="p">])</span>  <span class="c1"># 重置环境</span>
+    <span class="n">actor_net</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>  <span class="c1"># 将模型设置为评估模式</span>
+    
+    <span class="c1"># 初始化模型状态和动作空间</span>
+    <span class="n">init_state</span> <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">get_initial_state</span><span class="p">()</span>  <span class="c1"># 获取初始状态</span>
+    <span class="n">state</span>      <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">obses</span><span class="o">.</span><span class="n">keys</span><span class="p">()),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">init_state</span><span class="p">]</span>  <span class="c1"># 扩展状态维度并移至指定设备</span>
+    <span class="n">action_list</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">num_agents</span><span class="p">)])</span>  <span class="c1"># 初始化动作列表</span>
+    <span class="n">action_dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># 初始化动作字典</span>
+    
+    <span class="c1"># 保存环境初始状态</span>
+    <span class="n">world_map</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>  <span class="c1"># 复制世界地图状态</span>
+    <span class="n">agent_pos</span> <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">position</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>  <span class="c1"># 获取所有智能体位置</span>
+    <span class="n">agent_goal</span> <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">goal</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>  <span class="c1"># 获取所有智能体目标</span>
+    <span class="n">agent_name</span> <span class="o">=</span> <span class="p">[</span><span class="n">agent</span><span class="o">.</span><span class="n">id_label</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>  <span class="c1"># 获取所有智能体标识</span>
+    <span class="n">optimal_steps</span> <span class="o">=</span> <span class="mf">1.</span>  <span class="c1"># 初始化最优步数</span>
+    <span class="n">time0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>  <span class="c1"># 记录开始时间</span>
+
+    <span class="c1"># 主循环：环境交互</span>
+    <span class="k">while</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">finished</span><span class="p">:</span> 
+        <span class="c1"># 获取智能体状态</span>
+        <span class="n">agent_positions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">position</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">num_agents</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)])</span>  <span class="c1"># 获取所有智能体当前位置</span>
+        <span class="n">agent_speeds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;agent_f</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">speed</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">num_agents</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)])</span>  <span class="c1"># 获取所有智能体当前速度</span>
+
+        <span class="c1"># 判断智能体状态：是否在网格中心点且静止</span>
+        <span class="n">is_center</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">agent_positions</span> <span class="o">%</span> <span class="mi">1</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># 检查是否在网格中心点</span>
+        <span class="n">is_stationary</span> <span class="o">=</span> <span class="n">agent_speeds</span> <span class="o">==</span> <span class="mi">0</span>  <span class="c1"># 检查是否静止</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">is_center</span> <span class="o">&amp;</span> <span class="n">is_stationary</span><span class="p">)</span>  <span class="c1"># 合并条件，创建掩码</span>
+        
+        <span class="n">cur_obs</span> <span class="o">=</span> <span class="n">obses</span>  <span class="c1"># 获取当前观察</span>
+        <span class="n">next_avai_actions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">agent</span><span class="o">.</span><span class="n">next_available_actions</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>  <span class="c1"># 获取可用动作</span>
+        
+        <span class="c1"># 对需要决策的智能体进行动作选择</span>
+        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">mask</span><span class="p">):</span>
+            <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>  <span class="c1"># 不计算梯度</span>
+                <span class="c1"># 准备输入数据</span>
+                <span class="n">maps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">cur_obs</span><span class="p">[</span><span class="n">agent_name</span><span class="p">][</span><span class="s1">&#39;maps&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">agent_name</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">items</span><span class="p">())))</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                <span class="n">goal_vector</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">cur_obs</span><span class="p">[</span><span class="n">agent_name</span><span class="p">][</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">agent_name</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">items</span><span class="p">())))</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                <span class="n">map_in</span> <span class="o">=</span> <span class="n">maps</span><span class="p">[:,</span><span class="n">mask</span><span class="p">,</span><span class="o">...</span><span class="p">]</span>
+                <span class="n">goal_vin</span> <span class="o">=</span> <span class="n">goal_vector</span><span class="p">[:,</span><span class="n">mask</span><span class="p">,</span><span class="o">...</span><span class="p">]</span>
+
+                <span class="c1"># 获取策略和状态</span>
+                <span class="n">policy</span><span class="p">,</span> <span class="n">state_o</span> <span class="o">=</span> <span class="n">actor_net</span><span class="p">({</span><span class="s1">&#39;obs&#39;</span><span class="p">:{</span><span class="s1">&#39;maps&#39;</span><span class="p">:</span><span class="n">map_in</span><span class="p">,</span><span class="s1">&#39;goal_vector&#39;</span><span class="p">:</span><span class="n">goal_vin</span><span class="p">}},</span> 
+                                          <span class="p">[</span><span class="n">state</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">mask</span><span class="p">,</span><span class="o">...</span><span class="p">],</span> <span class="n">state</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="n">mask</span><span class="p">,</span><span class="o">...</span><span class="p">]],</span> 
+                                          <span class="n">seq_lens</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">map_in</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])]))</span>
+                <span class="n">vf</span> <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">value_function</span><span class="p">()</span>
+
+            <span class="c1"># 根据可用动作过滤策略</span>
+            <span class="n">train_valid</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">())</span>  <span class="c1"># 创建有效动作掩码</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">va</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">next_avai_actions</span><span class="p">[</span><span class="n">mask</span><span class="p">,</span><span class="o">...</span><span class="p">]):</span> 
+                <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">va</span><span class="p">:</span>
+                    <span class="n">train_valid</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>  <span class="c1"># 标记有效动作</span>
+
+            <span class="c1"># 更新策略并选择动作</span>
+            <span class="n">policy</span>       <span class="o">=</span> <span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">train_valid</span><span class="p">))</span>  <span class="c1"># 应用动作掩码</span>
+            <span class="n">policy</span>      <span class="o">/=</span> <span class="n">policy</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># 归一化策略</span>
+            <span class="n">a</span>            <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">(),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># 选择最优动作</span>
+
+            <span class="c1"># 更新动作列表和字典</span>
+            <span class="n">action_list</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">=</span> <span class="n">a</span>
+            <span class="n">action_dict</span>  <span class="o">=</span> <span class="p">{</span><span class="sa">f</span><span class="s1">&#39;agent_f</span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">:</span> <span class="n">a</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">action_list</span><span class="p">)}</span>
+        
+        <span class="c1"># 执行动作并获取反馈</span>
+        <span class="n">step_obs</span><span class="p">,</span> <span class="n">step_r</span><span class="p">,</span> <span class="n">step_d</span><span class="p">,</span> <span class="n">step_trunc</span><span class="p">,</span> <span class="n">step_infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">action_dict</span><span class="p">)</span>
+        
+        <span class="c1"># 更新观察和信息</span>
+        <span class="n">obses</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">step_obs</span><span class="p">)</span>
+        <span class="n">infos</span> <span class="o">=</span> <span class="n">step_infos</span>
+
+        <span class="c1"># 更新状态</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">mem_use_prob</span><span class="p">:</span>  <span class="c1"># 根据概率决定是否使用记忆</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">mask</span><span class="p">):</span>
+                <span class="n">state</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">mask</span><span class="p">,</span><span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">state_o</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">permute</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+                <span class="n">state</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="n">mask</span><span class="p">,</span><span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">state_o</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">permute</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>  <span class="c1"># 重置状态</span>
+            <span class="n">init_state</span> <span class="o">=</span> <span class="n">actor_net</span><span class="o">.</span><span class="n">get_initial_state</span><span class="p">()</span>
+            <span class="n">state</span>      <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">obses</span><span class="o">.</span><span class="n">keys</span><span class="p">()),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">init_state</span><span class="p">]</span>
+        
+        <span class="c1"># 检查是否需要终止</span>
+        <span class="k">if</span> <span class="n">step_trunc</span><span class="p">[</span><span class="s1">&#39;__all__&#39;</span><span class="p">]:</span>
+            <span class="k">break</span>
+    
+    <span class="c1"># 计算性能指标</span>
+    <span class="n">total_length</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">([</span><span class="n">agent</span><span class="o">.</span><span class="n">path_length</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>  <span class="c1"># 计算总路径长度</span>
+    <span class="n">total_task</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">([</span><span class="n">agent</span><span class="o">.</span><span class="n">num_tasks</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>  <span class="c1"># 计算总任务数</span>
+    <span class="n">total_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">time0</span>  <span class="c1"># 计算总执行时间</span>
+    <span class="n">exe_time_makespan</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">([</span><span class="n">agent</span><span class="o">.</span><span class="n">spend_time</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>  <span class="c1"># 计算最长执行时间</span>
+    <span class="n">exe_time_flowtime</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">([</span><span class="n">agent</span><span class="o">.</span><span class="n">spend_time</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>  <span class="c1"># 计算总流时间</span>
+    <span class="n">numComplete</span> <span class="o">=</span> <span class="n">infos</span><span class="p">[</span><span class="s1">&#39;__common__&#39;</span><span class="p">][</span><span class="s1">&#39;numComplete&#39;</span><span class="p">]</span>  <span class="c1"># 获取完成任务的智能体数量</span>
+    
+    <span class="c1"># 返回评估指标</span>
+    <span class="k">return</span> <span class="n">total_length</span><span class="p">,</span> <span class="n">total_task</span><span class="p">,</span> <span class="n">total_time</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">numComplete</span><span class="p">,</span> <span class="n">exe_time_makespan</span><span class="p">,</span> <span class="n">exe_time_flowtime</span></div>
+
+
+<div class="viewcode-block" id="config_loading"><a class="viewcode-back" href="../main.html#main.config_loading">[docs]</a><span class="k">def</span> <span class="nf">config_loading</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">argparse</span><span class="o">.</span><span class="n">Namespace</span><span class="p">,</span> <span class="n">config_file</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load and configure experiment parameters.</span>
+
+<span class="sd">    Set up experiment environment based on command line arguments and configuration file,</span>
+<span class="sd">    including device, random seed, logging, etc.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        args (argparse.Namespace): Command line arguments containing:</span>
+<span class="sd">            - gpu_id: GPU device ID</span>
+<span class="sd">            - map_size: Map dimensions</span>
+<span class="sd">            - PROB: Obstacle density</span>
+<span class="sd">            - num_agents: Number of agents</span>
+<span class="sd">            - imi_prob: Imitation learning probability</span>
+<span class="sd">            - obs_size: Observation range size</span>
+<span class="sd">            - render_mode: Rendering mode</span>
+<span class="sd">        config_file (str): Configuration file path</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        dict: Complete configuration dictionary containing:</span>
+<span class="sd">            - device: Running device</span>
+<span class="sd">            - SEED: Random seed</span>
+<span class="sd">            - PATH: Path configurations</span>
+<span class="sd">            - LOG: Logging configurations</span>
+<span class="sd">            - ENV: Environment configurations</span>
+<span class="sd">            - SAVE: Saving configurations</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># 加载基础配置</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">load_config</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">config_file</span><span class="p">)</span>  <span class="c1"># 从文件加载基础配置</span>
+    
+    <span class="c1"># 设置运行设备（GPU/CPU）</span>
+    <span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;cuda:</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">gpu_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">&quot;cpu&quot;</span><span class="p">)</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">device</span>
+    
+    <span class="c1"># 设置随机种子，确保实验可重复性</span>
+    <span class="n">seed</span>           <span class="o">=</span> <span class="n">seed_set</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">])</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">seed</span>
+    
+    <span class="c1"># 设置日志文件路径和配置</span>
+    <span class="n">current_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">_%H-%M-%S&quot;</span><span class="p">,</span> <span class="n">time</span><span class="o">.</span><span class="n">localtime</span><span class="p">())</span>  <span class="c1"># 获取当前时间戳</span>
+    <span class="n">file_path</span>    <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span>  <span class="c1"># 获取当前文件所在目录</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">][</span><span class="s1">&#39;path_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;path_</span><span class="si">{</span><span class="n">current_time</span><span class="si">}</span><span class="s2">&quot;</span>  <span class="c1"># 设置路径ID</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2">/logs/log_</span><span class="si">{</span><span class="n">current_time</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">seed</span><span class="si">}</span><span class="s2">.log&quot;</span><span class="p">)</span>  <span class="c1"># 设置日志文件路径</span>
+    <span class="n">logger</span>                    <span class="o">=</span> <span class="n">configure_logger</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">])</span>  <span class="c1"># 配置日志记录器</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;logger&#39;</span><span class="p">]</span>   <span class="o">=</span> <span class="n">logger</span>
+
+    <span class="c1"># 更新环境配置</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">&#39;DEFALT_PROB_IMITATION&#39;</span><span class="p">:</span> <span class="n">args</span><span class="o">.</span><span class="n">imi_prob</span><span class="p">})</span>  <span class="c1"># 更新模仿学习概率</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;num_agents&quot;</span><span class="p">]</span>          <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">num_agents</span>  <span class="c1"># 设置智能体数量</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s1">&#39;obs_size&#39;</span><span class="p">]</span>            <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">obs_size</span>  <span class="c1"># 设置观察范围大小</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;max_steps&quot;</span><span class="p">]</span>           <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s2">&quot;EPISODE_BUFFER_SIZE&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>  <span class="c1"># 设置最大步数</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;OPTIONS&quot;</span><span class="p">][</span><span class="s2">&quot;map_size&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="p">)</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">map_size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;ENV&#39;</span><span class="p">][</span><span class="s2">&quot;OPTIONS&quot;</span><span class="p">][</span><span class="s1">&#39;map_size&#39;</span><span class="p">]</span>  <span class="c1"># 设置地图大小</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;OPTIONS&quot;</span><span class="p">][</span><span class="s2">&quot;PROB&quot;</span><span class="p">]</span>     <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;(0, </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">PROB</span><span class="si">}</span><span class="s1">)&#39;</span>  <span class="c1"># 设置障碍物密度</span>
+
+    <span class="c1"># 设置模型保存路径</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;params/</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">map_size</span><span class="si">}</span><span class="s2">_obstacle_</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">PROB</span><span class="si">}</span><span class="s2">_imiprob_</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">imi_prob</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># 设置保存目录</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># 创建保存目录</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;best_model&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s1">&#39;best_model_episode_mean_reward.pth&#39;</span><span class="p">)</span>  <span class="c1"># 设置最佳模型保存路径</span>
+    <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;ckpt&#39;</span><span class="p">]</span>       <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;file&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s1">&#39;save_ckpt.pth&#39;</span><span class="p">)</span>  <span class="c1"># 设置检查点保存路径</span>
+
+    <span class="c1"># 记录配置信息到日志</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;MODEL SEED: </span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># 记录随机种子</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;DEVICE: </span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># 记录运行设备</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;CONFIG: </span><span class="si">{</span><span class="n">config</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># 记录完整配置</span>
+    <span class="k">return</span> <span class="n">config</span></div>
+
+
+<div class="viewcode-block" id="parse_args"><a class="viewcode-back" href="../main.html#main.parse_args">[docs]</a><span class="k">def</span> <span class="nf">parse_args</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">argparse</span><span class="o">.</span><span class="n">Namespace</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Parse command line arguments for the MAPF training program.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        argparse.Namespace: Parsed command line arguments containing:</span>
+<span class="sd">            - gpu_id (int): GPU device ID</span>
+<span class="sd">            - map_size (int): Map size</span>
+<span class="sd">            - PROB (float): Obstacle density of map</span>
+<span class="sd">            - num_agents (int): Number of agents</span>
+<span class="sd">            - imi_prob (float): Imitation probability</span>
+<span class="sd">            - wandb_log (bool): Whether to log to wandb</span>
+<span class="sd">            - obs_size (int): The range of observation</span>
+<span class="sd">            - render_mode (str): Rendering mode (&#39;rgb_array&#39; or &#39;human&#39;)</span>
+<span class="sd">            - config_file (str): Configuration file path</span>
+<span class="sd">            - ckpt (str): Checkpoint path</span>
+<span class="sd">    &quot;&quot;&quot;</span>    
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s1">&#39;Train A2C on MAPF&#39;</span><span class="p">)</span>
+    
+    <span class="c1"># 添加命令行参数</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--gpu_id&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;gpu id&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--map_size&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;map size&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--PROB&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;obstacke density of map&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--num_agents&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;number of agents&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--imi_prob&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;imitation probability&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--wandb_log&#39;</span><span class="p">,</span> 
+                       <span class="n">action</span><span class="o">=</span><span class="s1">&#39;store_true&#39;</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;log to wandb&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--obs_size&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;the range of observation&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--render_mode&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="s1">&#39;human&#39;</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;rgb_array or human&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--config_file&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="s1">&#39;config.yml&#39;</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;config file&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--ckpt&#39;</span><span class="p">,</span> 
+                       <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> 
+                       <span class="n">default</span><span class="o">=</span><span class="s2">&quot;params/-1_obstacle_0.3_imiprob_0.2_9846/best_model_episode_mean_reward.pth&quot;</span><span class="p">,</span> 
+                       <span class="n">help</span><span class="o">=</span><span class="s1">&#39;checkpoint path&#39;</span><span class="p">)</span>
+    
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">&#39;--map_demo&#39;</span><span class="p">,</span>
+                        <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span>
+                        <span class="n">default</span><span class="o">=</span><span class="s1">&#39;random_40&#39;</span><span class="p">,</span>
+                        <span class="n">help</span><span class="o">=</span><span class="s1">&#39;chose one from [warehouse, random_40, random_80, random_160]&#39;</span><span class="p">)</span>
+    
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+    <span class="n">parent_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
+    <span class="n">args</span><span class="o">.</span><span class="n">config_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parent_path</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">config_file</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">args</span></div>
+
+<div class="viewcode-block" id="main"><a class="viewcode-back" href="../main.html#main.main">[docs]</a><span class="k">def</span> <span class="nf">main</span><span class="p">(</span><span class="n">case_pth</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main function for running multi-agent warehouse environment tests.</span>
+
+<span class="sd">    Set up parameters, load model, run tests, and return performance metrics.</span>
+<span class="sd">    Main workflow includes:</span>
+<span class="sd">    1. Parse command line arguments</span>
+<span class="sd">    2. Load pre-trained model (if specified)</span>
+<span class="sd">    3. Configure environment and model parameters</span>
+<span class="sd">    4. Run tests and collect performance metrics</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        case_pth (str, optional): Test case configuration file path. Defaults to None.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: Test results containing:</span>
+<span class="sd">            - length: Total path length</span>
+<span class="sd">            - task: Total number of tasks</span>
+<span class="sd">            - timeconsume: Total time consumption</span>
+<span class="sd">            - steps: Total number of steps</span>
+<span class="sd">            - numcomplete: Number of completed tasks</span>
+<span class="sd">            - exe_time_makespan: Execution time span</span>
+<span class="sd">            - exe_time_flowtime: Total flow time</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># 解析命令行参数</span>
+    <span class="c1"># parser = argparse.ArgumentParser(description=&#39;Train A2C on MAPF&#39;)  # 创建参数解析器</span>
+    <span class="c1"># # 添加命令行参数</span>
+    <span class="c1"># parser.add_argument(&#39;--gpu_id&#39;, type=int, default=0, help=&#39;gpu id&#39;)  # GPU设备ID</span>
+    <span class="c1"># parser.add_argument(&#39;--map_size&#39;, type=int, default=10, help=&#39;map size&#39;)  # 地图大小</span>
+    <span class="c1"># parser.add_argument(&#39;--PROB&#39;, type=float, default=0.01, help=&#39;obstacke density of map&#39;)  # 障碍物密度</span>
+    <span class="c1"># parser.add_argument(&#39;--num_agents&#39;, type=int, default=1, help=&#39;number of agents&#39;)  # 智能体数量</span>
+    <span class="c1"># parser.add_argument(&#39;--imi_prob&#39;, type=float, default=0.2, help=&#39;imitation probability&#39;)  # 模仿学习概率</span>
+    <span class="c1"># parser.add_argument(&#39;--wandb_log&#39;, action=&#39;store_true&#39;, help=&#39;log to wandb&#39;)  # 是否使用wandb记录日志</span>
+    <span class="c1"># parser.add_argument(&#39;--obs_size&#39;, type=int, default=10, help=&#39;the range of observation&#39;)  # 观察范围大小</span>
+    <span class="c1"># parser.add_argument(&#39;--render_mode&#39;, type=str, default=&#39;rgb_array&#39;, help=&#39;rgb_array or human&#39;)  # 渲染模式</span>
+    <span class="c1"># parser.add_argument(&#39;--config_file&#39;, type=str, default=&#39;/home/bld/HK_RL/RLagents_v12/config.yml&#39;, help=&#39;config file&#39;)  # 配置文件路径</span>
+    <span class="c1"># parser.add_argument(&#39;--ckpt&#39;, type=str, default=&quot;params/-1_obstacle_0.3_imiprob_0.2_9846/best_model_episode_mean_reward.pth&quot;, help=&#39;checkpoint path&#39;)  # 检查点路径</span>
+    
+    <span class="c1"># args = parser.parse_args()  # 解析命令行参数</span>
+
+    <span class="c1"># 加载预训练模型</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">ckpt</span><span class="p">:</span>
+        <span class="c1"># 加载检查点</span>
+        <span class="n">checkpoint</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">ckpt</span><span class="p">)</span>  <span class="c1"># 加载模型检查点</span>
+        <span class="n">config</span> <span class="o">=</span> <span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;config&#39;</span><span class="p">]</span>  <span class="c1"># 获取配置信息</span>
+        
+        <span class="c1"># 更新配置</span>
+        <span class="n">current_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">_%H-%M-%S&quot;</span><span class="p">,</span> <span class="n">time</span><span class="o">.</span><span class="n">localtime</span><span class="p">())</span>  <span class="c1"># 获取当前时间戳</span>
+        <span class="n">file_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span>  <span class="c1"># 获取当前文件路径</span>
+
+        <span class="c1"># 从测试用例文件加载地图配置</span>
+        <span class="n">map_dict</span> <span class="o">=</span> <span class="n">load_config</span><span class="p">(</span><span class="n">case_pth</span><span class="p">)</span>  <span class="c1"># 加载地图配置</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;OPTIONS&quot;</span><span class="p">][</span><span class="s1">&#39;map_shape&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">map_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;map_size&#39;</span><span class="p">,</span> <span class="s1">&#39;(16,214)&#39;</span><span class="p">)</span>  <span class="c1"># 设置地图形状</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s1">&#39;num_agents&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">map_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;num_agents&#39;</span><span class="p">,</span> <span class="mi">80</span><span class="p">)</span>  <span class="c1"># 设置智能体数量</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s1">&#39;OPTIONS&#39;</span><span class="p">][</span><span class="s1">&#39;PROB&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">map_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PROB&#39;</span><span class="p">,</span> <span class="mf">0.0001</span><span class="p">)))</span>  <span class="c1"># 设置障碍物密度</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s1">&#39;training&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;map_dict&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">map_dict</span>  <span class="c1"># 保存地图配置</span>
+
+        <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s1">&#39;max_steps&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>  <span class="c1"># 设置最大步数为无限</span>
+
+        <span class="c1"># 设置路径和日志</span>
+        <span class="n">file_folder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">][</span><span class="s1">&#39;path_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;path_</span><span class="si">{</span><span class="n">current_time</span><span class="si">}</span><span class="s2">&quot;</span>  <span class="c1"># 设置路径ID</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">][</span><span class="s1">&#39;ref_path_file&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">file_folder</span><span class="p">,</span> <span class="s1">&#39;lMRP_paths/input_map&#39;</span><span class="p">)</span>  <span class="c1"># 设置参考路径文件</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">][</span><span class="s1">&#39;cbs_file&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">file_folder</span><span class="p">,</span> <span class="s1">&#39;libMultiRobotPlanning/build/cbs&#39;</span><span class="p">)</span>  <span class="c1"># 设置CBS算法文件</span>
+        <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2">/logs&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2">/logs/log_</span><span class="si">{</span><span class="n">current_time</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;SEED&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">.log&quot;</span><span class="p">)</span>  <span class="c1"># 设置日志路径</span>
+        
+        <span class="c1"># 设置视频保存路径</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;video_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;demo_frames/</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;PATH&#39;</span><span class="p">][</span><span class="s1">&#39;path_id&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># 设置视频保存路径</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;SAVE&#39;</span><span class="p">][</span><span class="s1">&#39;video_path&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># 创建视频保存目录</span>
+        
+        <span class="c1"># 设置环境渲染模式和日志记录器</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">&quot;ENV&quot;</span><span class="p">][</span><span class="s2">&quot;render_mode&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">render_mode</span>  <span class="c1"># 设置渲染模式</span>
+        <span class="n">logger</span> <span class="o">=</span> <span class="n">configure_logger</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;log_path&#39;</span><span class="p">])</span>  <span class="c1"># 配置日志记录器</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;LOG&#39;</span><span class="p">][</span><span class="s1">&#39;logger&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">logger</span>
+
+        <span class="c1"># 初始化环境和模型</span>
+        <span class="n">config</span><span class="p">[</span><span class="s1">&#39;start_epoch&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;epoch&#39;</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>  <span class="c1"># 设置起始轮次</span>
+        <span class="n">wandb_run_id</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;wandb_run_id&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># 获取wandb运行ID</span>
+        
+        <span class="c1"># 创建环境和模型实例</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">Ware</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>  <span class="c1"># 创建仓库环境</span>
+        <span class="n">actor_net</span> <span class="o">=</span> <span class="n">ActorNet</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">agent_observation_space</span><span class="p">,</span> 
+                             <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">,</span>
+                             <span class="n">env</span><span class="o">.</span><span class="n">num_actions</span><span class="p">,</span> 
+                             <span class="p">{},</span> 
+                             <span class="s1">&#39;a3cnet&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;device&#39;</span><span class="p">])</span>  <span class="c1"># 创建Actor网络</span>
+
+        <span class="c1"># 创建优化器和学习率调度器</span>
+        <span class="n">optimizer</span> <span class="o">=</span> <span class="n">create_optimizer_v2</span><span class="p">(</span><span class="n">actor_net</span><span class="p">,</span> <span class="o">**</span><span class="n">optimizer_kwargs</span><span class="p">(</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="o">**</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;optimal&#39;</span><span class="p">])))</span>  <span class="c1"># 创建优化器</span>
+        <span class="n">scheduler</span><span class="p">,</span> <span class="n">num_epochs</span> <span class="o">=</span> <span class="n">create_scheduler</span><span class="p">(</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="o">**</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;optimal&#39;</span><span class="p">]),</span> <span class="n">optimizer</span><span class="p">)</span>  <span class="c1"># 创建学习率调度器</span>
+
+        <span class="c1"># 加载模型状态</span>
+        <span class="n">actor_net</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;model_state_dict&#39;</span><span class="p">])</span>  <span class="c1"># 加载模型参数</span>
+        <span class="n">optimizer</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;optimizer_state_dict&#39;</span><span class="p">])</span>  <span class="c1"># 加载优化器状态</span>
+        <span class="n">scheduler</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;scheduler_state_dict&#39;</span><span class="p">])</span>  <span class="c1"># 加载调度器状态</span>
+
+        <span class="c1"># 恢复随机状态</span>
+        <span class="n">random</span><span class="o">.</span><span class="n">setstate</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复Python随机数生成器状态</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">set_state</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;np_random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复NumPy随机数生成器状态</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">set_rng_state</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;torch_random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复PyTorch CPU随机数生成器状态</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">set_rng_state_all</span><span class="p">(</span><span class="n">checkpoint</span><span class="p">[</span><span class="s1">&#39;state&#39;</span><span class="p">][</span><span class="s1">&#39;torch_cuda_random_state&#39;</span><span class="p">])</span>  <span class="c1"># 恢复PyTorch GPU随机数生成器状态</span>
+
+        <span class="c1"># 运行测试并返回结果</span>
+        <span class="n">res</span> <span class="o">=</span> <span class="n">test_a2c</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">actor_net</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>  <span class="c1"># 执行测试</span>
+        <span class="k">return</span> <span class="n">res</span>  <span class="c1"># 返回测试结果</span></div>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parse_args</span><span class="p">()</span>
+    <span class="n">map_demo</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">map_demo</span>
+    <span class="c1"># 设置测试用例路径</span>
+    <span class="n">case_folder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">map_demo</span> <span class="o">==</span> <span class="s1">&#39;warehouse&#39;</span><span class="p">:</span>
+        <span class="n">case_pth</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">case_folder</span><span class="p">,</span> <span class="s1">&#39;CASE/warehouse/16_214_2_100_N1.yaml&#39;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">map_demo</span> <span class="o">==</span> <span class="s1">&#39;random_40&#39;</span><span class="p">:</span>
+        <span class="n">case_pth</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">case_folder</span><span class="p">,</span> <span class="s1">&#39;CASE/random-map/40_40_0_128_N1.yml&#39;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">map_demo</span> <span class="o">==</span> <span class="s1">&#39;random_80&#39;</span><span class="p">:</span>
+        <span class="n">case_pth</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">case_folder</span><span class="p">,</span> <span class="s1">&#39;CASE/random-map/80_80_0_512_N1.yml&#39;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">map_demo</span> <span class="o">==</span> <span class="s1">&#39;random_160&#39;</span><span class="p">:</span>
+        <span class="n">case_pth</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">case_folder</span><span class="p">,</span> <span class="s1">&#39;CASE/random-map/160_160_0_1024_N1.yml&#39;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;map_demo should be one of [warehouse, random_40, random_80, random_160]&#39;</span><span class="p">)</span>
+    
+    <span class="n">length</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">timeconsume</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">numcomplete</span><span class="p">,</span> <span class="n">exe_time_makespan</span><span class="p">,</span> <span class="n">exe_time_flowtime</span> <span class="o">=</span> <span class="n">main</span><span class="p">(</span><span class="n">case_pth</span><span class="p">,</span> <span class="n">args</span><span class="p">)</span>  
+    <span class="kn">from</span> <span class="nn">tabulate</span> <span class="kn">import</span> <span class="n">tabulate</span>
+    <span class="n">to_print</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">to_print</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">case_pth</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">timeconsume</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">numcomplete</span><span class="p">,</span> <span class="n">exe_time_makespan</span><span class="p">,</span> <span class="n">exe_time_flowtime</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">tabulate</span><span class="p">(</span><span class="n">to_print</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;File&quot;</span><span class="p">,</span> <span class="s2">&quot;Task&quot;</span><span class="p">,</span> <span class="s2">&quot;Time Consume&quot;</span><span class="p">,</span> <span class="s2">&quot;Steps&quot;</span><span class="p">,</span> <span class="s2">&quot;Length&quot;</span><span class="p">,</span> <span class="s2">&quot;Num Complete&quot;</span><span class="p">,</span> <span class="s2">&quot;Exe Time Makespan&quot;</span><span class="p">,</span> <span class="s2">&quot;Exe Time Flowtime&quot;</span><span class="p">]))</span>
+    
+    <span class="c1"># 获取所有符合条件的YAML文件</span>
+    <span class="c1"># yaml_files = []</span>
+    <span class="c1"># for f in os.listdir(case_pth):</span>
+    <span class="c1">#     if (f.endswith(&#39;.yaml&#39;) or f.endswith(&#39;.yml&#39;)):</span>
+    <span class="c1">#         if f.startswith(&#39;16_214_2_100_N1&#39;):</span>
+    <span class="c1">#             yaml_files.append(os.path.join(case_pth, f))</span>
+    
+    <span class="c1"># for f in yaml_files:</span>
+        <span class="c1"># yaml_path = os.path.join(case_pth, f)</span>
+    <span class="c1"># yaml_path = &#39;CASE/warehouse/16_216_2_100_N1.yaml&#39; </span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v13/CASE/160_160_0_1024_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/40_40_0_128_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/20_20_0_4_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/20_20_0_32_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/40_40_0_64_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/80_80_0_512_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/160_160_0_2048_N1.yml&#39;</span>
+    <span class="c1"># yaml_path =&#39;/home/bld/HK_RL/RLagents_v17/CASE/warehouse/64_216_2_400_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/warehouse/32_216_2_400_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/160_160_0_512_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path = &#39;/home/bld/HK_RL/RLagents_v17/CASE/warehouse/16_216_2_100_N1.yaml&#39;</span>
+    <span class="c1"># yaml_path =&#39;/home/bld/HK_RL/RLagents_v17/CASE/warehouse/64_216_2_400_N1.yaml&#39;</span>
+    <span class="c1"># from tabulate import tabulate</span>
+    <span class="c1"># to_print = []</span>
+    <span class="c1"># for file in yaml_files:</span>
+    <span class="c1">#     print(file)  # 打印当前测试文件</span>
+    <span class="c1">#     # 执行测试并收集结果</span>
+    <span class="c1">#     length, task, timeconsume, steps, numcomplete, exe_time_makespan, exe_time_flowtime = main(file, args)</span>
+    <span class="c1">#     # 添加结果到打印列表</span>
+    <span class="c1">#     to_print.append([file, task, timeconsume, steps, length, numcomplete, exe_time_makespan, exe_time_flowtime])</span>
+    <span class="c1">#     # 打印当前结果表格</span>
+    <span class="c1">#     print(tabulate(to_print, headers=[&quot;File&quot;, &quot;Task&quot;, &quot;Time Consume&quot;, &quot;Steps&quot;, &quot;Length&quot;, &quot;Num Complete&quot;, &quot;Exe Time Makespan&quot;, &quot;Exe Time Flowtime&quot;]))</span>
+
+    <span class="c1"># # 打印最终结果表格</span>
+    <span class="c1"># print(tabulate(to_print, headers=[&#39;file&#39;, &#39;task&#39;, &#39;timeconsume&#39;, &#39;steps&#39;, &#39;length&#39;,&#39;numcomplete&#39;, &#39;exe_time_makespan&#39;, &#39;exe_time_flowtime&#39;]))</span>
+
+    
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, ocean.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
